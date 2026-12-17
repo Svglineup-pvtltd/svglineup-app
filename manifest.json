@@ -1,6 +1,6 @@
 {
-  "name": "Svgline-up Site Manager",
-  "short_name": "SVG Site",
+  "name": "Svglineup",
+  "short_name": "Svglineup",
   "description": "Pipeline & Civil Work – Daily Site Manager",
   "start_url": "./",
   "scope": "./",
