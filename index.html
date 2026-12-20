@@ -1154,13 +1154,13 @@ function khEd(id){khEdit=id;render();window.scrollTo(0,0)}
 function khDel(id){if(!dOk()||!confirm("Remove this expense entry?"))return;const i=db.pay.findIndex(x=>x.id==id&&x.ptype=="sp");if(i>=0){db.pay.splice(i,1);khUnlink(id);if(khEdit==id)khEdit=null;save();render()}}
 let FPALL,salSub=0,aGrp="a";function fixNames(){try{if(typeof db==="undefined"||!db||!db.att)return;const M={radhelal:"Radhe Lal",satish:"Satish Maravi"};let ch=0;(db.emp||[]).forEach(e=>{if(e&&e.stype=="Company Employee"){e.stype="SVG Employee";ch=1}else if(e&&e.stype=="Daily wage"){e.stype="Daily Wages";ch=1}});db.att.forEach(r=>{const k=K(r&&r.name);if(M[k]){r.name=M[k];const e=emp_(r.name);if(e)r.role=e.role;ch=1}});(db.pay||[]).forEach(r=>{const k=K(r&&r.note);if(r&&r.ptype=="sp"&&M[k]){r.note=M[k];ch=1}});if(ch)save()}catch(e){}}
 let purEd=null,purDue=false,purOpen=null,purMon=null;
-const PUR_CFG={"Bricks":["Nos","1000 Nos","Trolley"],"Reti":["Trolley","Tractor"],"Gitti":["Trolley","Tractor"],"Sariya":["Kg","Quintal","Ton"],"Cement":["Bag","Kg"],"Tiles":["Sq.ft","Box","Nos"],"Light":["Nos","Set","Point"],"Plumbing":["Nos","Point","Ft"],"Doors":["Nos","Sq.ft"],"Colour":["Ltr","Bucket","Kg","Sq.ft"],"Centering":["Sq.ft","Nos","Day"],"Mistri":["Day"],"Other Expense":[]};
+const PUR_CFG={"Bricks":["Nos","1000 Nos","Trolley"],"Reti":["Trolley","Tractor"],"Gitti":["Trolley","Tractor"],"Sariya":["Kg","Quintal","Ton"],"Cement":["Bag","Kg"],"Tiles":["Sq.ft","Box","Nos"],"Light":["Nos","Set","Point"],"Plumbing":["Nos","Point","Ft"],"Doors":["Nos","Sq.ft"],"Colour":["Ltr","Bucket","Kg","Sq.ft"],"Centering":["Sq.ft","Nos","Day"],"Mistri":["Day"],"Sub Contractor":["Lump Sum","Sq.ft","Day"],"Other Expense":[]};
 const PUR_DEF=["Nos","Kg","Ltr","Ft","Sq.ft","Bag"];
 const PUR_SUB={"Sariya":["8 mm","10 mm","12 mm","14 mm","16 mm"],"Colour":["Putty","Primer","Distemper","Emulsion Paint","Enamel Paint","Chuna","Thinner","Brush / Roller","Sand Paper"],"Light":["Wire","Switch","Socket","Switch Board","Conduit Pipe","MCB","LED Bulb / Tube","Fan","Holder","Tape"],"Plumbing":["PVC Pipe","CPVC Pipe","Elbow","Tee","Socket / Coupler","Valve","Tap","Water Tank","Solution","Teflon Tape"]};
 const purSubFill=k=>{const w=document.getElementById("pu_subw"),x=document.getElementById("pu_sub");if(!w||!x)return;const l=PUR_SUB[k];w.style.display=l?"":"none";{const lb=w.querySelector("label");if(lb)lb.textContent=k==="Sariya"?"Size":"Item"}if(x.dataset.k===k)return;const cur=x.dataset.k===undefined?x.dataset.v:"";x.dataset.k=k;if(!l){x.innerHTML="";return}const a=[...new Set([...l,...(db.pur||[]).filter(r=>purKey(r.item)===k&&r.sub).map(r=>r.sub),...(cur?[cur]:[])])];x.innerHTML='<option value="">'+(k==="Sariya"?"Select Size":"Select Item")+'</option>'+a.map(n=>`<option value="${esc(n)}"${n===cur?" selected":""}>${esc(n)}</option>`).join("")+'<option value="__new">+ New Item</option>';x.onchange=()=>{if(x.value!=="__new")return;const n=(prompt("Item name")||"").trim();if(n)x.add(new Option(n,n),x.options.length-1);x.value=n}};
-const purKey=t=>{t=(t||"").trim().toLowerCase();t=({"sand":"reti","iron":"sariya","mistri-labour":"mistri","light fitting":"light","door + window":"doors","door-window":"doors","paint + whitewash":"colour","colour-paint":"colour"})[t]||t;return Object.keys(PUR_CFG).find(k=>t==k.toLowerCase()||t.startsWith(k.toLowerCase()+" ("))||""};
+const purKey=t=>{t=(t||"").trim().toLowerCase();t=({"sand":"reti","iron":"sariya","mistri-labour":"mistri","subcontractor":"sub contractor","sub-contractor":"sub contractor","light fitting":"light","door + window":"doors","door-window":"doors","paint + whitewash":"colour","colour-paint":"colour"})[t]||t;return Object.keys(PUR_CFG).find(k=>t==k.toLowerCase()||t.startsWith(k.toLowerCase()+" ("))||""};
 const PUR_EMO={};
-const PUR_ITEMS=["Bricks","Reti","Gitti","Sariya","Cement","Mistri","Tiles","Light","Plumbing","Doors","Colour","Centering","Other Expense"];
+const PUR_ITEMS=["Bricks","Reti","Gitti","Sariya","Cement","Mistri","Tiles","Light","Plumbing","Doors","Colour","Centering","Sub Contractor","Other Expense"];
 const purPaid=r=>(+r.paid||0)+(r.pays||[]).reduce((t,x)=>t+(+x.amt||0),0),purBal=r=>Math.round(((+r.amount||0)-purPaid(r))*100)/100;
 function purItemList(M){const G={};M.forEach(r=>{const k=(r.item||"Other")+(r.sub?" – "+r.sub:""),g=G[k]||(G[k]={n:k,rows:[],amt:0,paid:0,q:{}});g.rows.push(r);g.amt+=+r.amount||0;g.paid+=purPaid(r);const q=parseFloat(r.qty);if(q>0){const u=purKey(r.item)==="Mistri"?"Day":r.unit||"";g.q[u]=(g.q[u]||0)+q;if(+r.nos>0)g.nos=(g.nos||0)+(+r.nos)}});
 const qt=g=>Object.entries(g.q).map(([u,q])=>Math.round(q*100)/100+(u?" "+u:"")).join(" + ")+(g.nos?" ("+g.nos+" Nos)":"");
@@ -1181,16 +1181,16 @@ async function purShare(id){
 const r=(db.pur||[]).find(x=>x.id==id);if(!r)return;
 const m=purKey(r.item)==="Mistri",br=purKey(r.item)==="Bricks"&&r.unit==="Trolley"&&+r.nos>0;
 const proj=r.proj?(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):"";
-const qty=r.qty?(br?r.nos+" Nos ("+r.qty+" Trolley)":m?r.qty+" Days":r.qty+(r.unit?" "+r.unit:"")):"";
-const rate=r.rate?inrD(r.rate)+(m?"/day":r.unit?"/"+r.unit:""):"";
+const qty=r.unit==="Lump Sum"?"":r.qty?(br?r.nos+" Nos ("+r.qty+" Trolley)":m?r.qty+" Days":r.qty+(r.unit?" "+r.unit:"")):"";
+const rate=r.unit==="Lump Sum"?"":r.rate?inrD(r.rate)+(m?"/day":r.unit?"/"+r.unit:""):"";
 const pays=r.pays||[],paid=purPaid(r),bal=purBal(r);
-const A=[["Date",r.date],["Item",(r.item||"")+(r.sub?" – "+r.sub:"")],["Project",proj],["Site",r.site],["Work",r.work],["Shop",r.shop],["Qty",qty],["Rate",rate]].filter(x=>x[1]);
+const itemName=(r.item||"")+(r.sub?" – "+r.sub:"");const A=[["Date",r.date],["Project",proj],["Site",r.site],["Work",r.work],["Shop",r.shop],["Qty",qty],["Rate",rate]].filter(x=>x[1]);
 const B=[["Total Amount",inrD(r.amount),"#111"]];
 if(+r.paid>0)B.push(["Paid at purchase",inrD(r.paid),"#15803d"]);
 pays.forEach(x=>B.push(["Deposit "+x.date,inrD(x.amt),"#15803d"]));
 B.push(["Total Paid",inrD(paid),"#15803d"]);
 B.push([bal>0?"Balance Due":"Balance",bal>0?inrD(bal):"Paid ✔",bal>0?"#c62828":"#15803d",1]);
-const W=900,P=40,RH=62,H=244+A.length*RH+34+B.length*RH+90;
+const W=900,P=40,RH=62,H=376+A.length*RH+34+B.length*RH+90;
 const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
 g.fillStyle="#fff";g.fillRect(0,0,W,H);
 const logo=document.querySelector("img.logo");
@@ -1202,13 +1202,13 @@ g.fillStyle="#0f8f8f";g.fillRect(P,166,W-2*P,5);
 g.fillStyle="#111";g.font="bold 38px sans-serif";g.textAlign="center";g.fillText("PURCHASE STATEMENT",W/2,232);
 g.textAlign="left";
 const fit=(t,mw,sz,bold)=>{let z=sz;do{g.font=(bold?"bold ":"")+z+"px sans-serif";z--}while(g.measureText(t).width>mw&&z>14)};
-let y=256;
-const row=(l,v,col,bold)=>{if(bold){g.fillStyle=col=="#c62828"?"#fdecec":"#e8f6ee";g.fillRect(P-12,y,W-2*P+24,RH-1)}g.fillStyle="#4b5563";g.font="32px sans-serif";g.textAlign="left";g.fillText(l,P,y+38);g.fillStyle=col||"#111";g.textAlign="right";fit(String(v),W-2*P-310,32,true);g.fillText(String(v),W-P,y+36);g.fillStyle="#e5e7eb";g.fillRect(P,y+RH-1,W-2*P,1);y+=RH};
+g.fillStyle="#e6f4f1";g.fillRect(P,264,W-2*P,70);g.fillStyle="#0f8f8f";g.textAlign="center";fit(itemName,W-2*P-40,42,true);g.fillText(itemName,W/2,264+48);g.textAlign="left";let y=358;
+const row=(l,v,col,bold)=>{if(bold){g.fillStyle=col=="#c62828"?"#fdecec":"#e8f6ee";g.fillRect(P,y,W-2*P,RH-1)}const ix=bold?16:0;g.fillStyle="#4b5563";g.font="32px sans-serif";g.textAlign="left";g.fillText(l,P+ix,y+38);g.fillStyle=col||"#111";g.textAlign="right";fit(String(v),W-2*P-310,32,true);g.fillText(String(v),W-P-ix,y+38);g.fillStyle="#e5e7eb";g.fillRect(P,y+RH-1,W-2*P,1);y+=RH};
 A.forEach(x=>row(x[0],x[1]));
 y+=12;g.fillStyle="#0f8f8f";g.fillRect(P,y,W-2*P,3);y+=22;
 B.forEach(x=>row(x[0],x[1],x[2],x[3]));
 g.fillStyle="#6b7280";g.font="bold 32px sans-serif";g.textAlign="center";g.fillText("Svgline-up Pvt Ltd",W/2,H-32);
-const txt=["Svgline-up Pvt Ltd – Purchase Statement"].concat(A.map(x=>x[0]+": "+x[1]),B.map(x=>x[0]+": "+x[1])).join("\n");
+const txt=["Svgline-up Pvt Ltd – Purchase Statement","Item: "+itemName].concat(A.map(x=>x[0]+": "+x[1]),B.map(x=>x[0]+": "+x[1])).join("\n");
 const tshare=()=>{if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}};
 try{
 const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));
@@ -1223,14 +1223,15 @@ if(!rows.length)return;
 const tot=rows.reduce((t,r)=>t+(+r.amount||0),0),pd=rows.reduce((t,r)=>t+purPaid(r),0),du=Math.round((tot-pd)*100)/100;
 const blocks=rows.map(r=>{const m=purKey(r.item)==="Mistri",br=purKey(r.item)==="Bricks"&&r.unit==="Trolley"&&+r.nos>0,b=purBal(r);
 const proj=r.proj?(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):"";
-const qty=r.qty?(br?r.nos+" Nos ("+r.qty+" Trolley)":m?r.qty+" Days":r.qty+(r.unit?" "+r.unit:"")):"";
-const rate=r.rate?inrD(r.rate)+(m?"/day":r.unit?"/"+r.unit:""):"";
+const qty=r.unit==="Lump Sum"?"":r.qty?(br?r.nos+" Nos ("+r.qty+" Trolley)":m?r.qty+" Days":r.qty+(r.unit?" "+r.unit:"")):"";
+const rate=r.unit==="Lump Sum"?"":r.rate?inrD(r.rate)+(m?"/day":r.unit?"/"+r.unit:""):"";
 const L=[["Project",proj],["Site",r.site],["Work",r.work],["Shop",r.shop],["Qty",qty],["Rate",rate]].filter(x=>x[1]).map(x=>[x[0],x[1]]);
 if(+r.paid>0)L.push(["Paid at purchase",inrD(r.paid),"#15803d"]);
 (r.pays||[]).forEach(x=>L.push(["Deposit "+x.date,inrD(x.amt),"#15803d"]));
 L.push(["Paid",inrD(purPaid(r)),"#15803d"]);L.push([b>0?"Due":"Balance",b>0?inrD(b):"Paid ✔",b>0?"#c62828":"#15803d"]);
 return{d:r.date,a:inrD(r.amount),L}});
-const W=900,P=40,RH=52,HH=56,top=256,sumH=RH*4+30,H=top+sumH+blocks.reduce((t,b)=>t+HH+b.L.length*RH+24,0)+90;
+const W=900,P=40,RH=52,HH=56,top=358,sumH=RH*3+30,H=top+sumH+blocks.reduce((t,b)=>t+HH+b.L.length*RH+24,0)+110;
+if(H>30000){const t=["Svgline-up Pvt Ltd – Purchase Statement","Item: "+name,"Total: "+inrD(tot),"Paid: "+inrD(pd),(du>0?"Due: "+inrD(du):"Paid ✔")].concat(blocks.map(b=>"\n"+b.d+" – "+b.a+"\n"+b.L.map(x=>x[0]+": "+x[1]).join("\n"))).join("\n");if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}return}
 const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
 g.fillStyle="#fff";g.fillRect(0,0,W,H);
 const logo=document.querySelector("img.logo");
@@ -1241,9 +1242,9 @@ g.fillStyle="#555";g.font="30px sans-serif";g.fillText("Pipeline & Civil Work",P
 g.fillStyle="#0f8f8f";g.fillRect(P,166,W-2*P,5);
 g.fillStyle="#111";g.font="bold 38px sans-serif";g.textAlign="center";g.fillText("PURCHASE STATEMENT",W/2,232);
 const fit=(t,mw,sz,bold)=>{let z=sz;do{g.font=(bold?"bold ":"")+z+"px sans-serif";z--}while(g.measureText(t).width>mw&&z>14)};
-let y=top;
-const row=(l,v,col,bold)=>{if(bold){g.fillStyle=col=="#c62828"?"#fdecec":"#e8f6ee";g.fillRect(P-12,y,W-2*P+24,RH-1)}g.fillStyle="#4b5563";g.font="29px sans-serif";g.textAlign="left";g.fillText(l,P,y+35);g.fillStyle=col||"#111";g.textAlign="right";fit(String(v),W-2*P-290,29,true);g.fillText(String(v),W-P,y+32);g.fillStyle="#e5e7eb";g.fillRect(P,y+RH-1,W-2*P,1);y+=RH};
-row("Item",name);row("Total Amount",inrD(tot));row("Total Paid",inrD(pd),"#15803d");row(du>0?"Total Due":"Balance",du>0?inrD(du):"Paid ✔",du>0?"#c62828":"#15803d",1);
+g.fillStyle="#e6f4f1";g.fillRect(P,264,W-2*P,70);g.fillStyle="#0f8f8f";g.textAlign="center";fit(name,W-2*P-40,42,true);g.fillText(name,W/2,264+48);g.textAlign="left";let y=top;
+const row=(l,v,col,bold)=>{if(bold){g.fillStyle=col=="#c62828"?"#fdecec":"#e8f6ee";g.fillRect(P,y,W-2*P,RH-1)}const ix=bold?16:0;g.fillStyle="#4b5563";g.font="29px sans-serif";g.textAlign="left";g.fillText(l,P+ix,y+35);g.fillStyle=col||"#111";g.textAlign="right";fit(String(v),W-2*P-290,29,true);g.fillText(String(v),W-P-ix,y+35);g.fillStyle="#e5e7eb";g.fillRect(P,y+RH-1,W-2*P,1);y+=RH};
+row("Total Amount",inrD(tot));row("Total Paid",inrD(pd),"#15803d");row(du>0?"Total Due":"Balance",du>0?inrD(du):"Paid ✔",du>0?"#c62828":"#15803d",1);
 y+=30;
 blocks.forEach(b=>{g.fillStyle="#e6f4f1";g.fillRect(P,y,W-2*P,HH-6);g.fillStyle="#111";g.font="bold 28px sans-serif";g.textAlign="left";g.fillText(b.d,P+14,y+36);g.textAlign="right";g.fillText(b.a,W-P-14,y+36);y+=HH;b.L.forEach(x=>row(x[0],x[1],x[2]));y+=24});
 g.fillStyle="#6b7280";g.font="bold 32px sans-serif";g.textAlign="center";g.fillText("Svgline-up Pvt Ltd",W/2,H-32);
@@ -1263,20 +1264,25 @@ wkSync(g("pu_wk").dataset.w);
 g("pu_st").onchange=()=>wkSync("");
 const prSync=()=>{const off=g("pu_pr").value=="co:All";g("pu_st").parentElement.parentElement.style.display=off?"none":"";g("pu_wk").parentElement.style.display=off?"none":""};prSync();
 g("pu_pr").onchange=()=>{prSync();const p=(db.projects||[]).find(x=>x.id==g("pu_pr").value);if(!p)return;const st=siteNorm(projPart(p,"site"));if([...g("pu_st").options].some(o=>o.value==st)){g("pu_st").value=st;wkSync(p.work||"")}};
+const isLS=()=>{const i=g("pu_i"),u=g("pu_u");return !!(i&&u&&purKey(i.value)==="Sub Contractor"&&u.value==="Lump Sum")};
 const puShow=()=>{const m=g("pu_more"),i=g("pu_i");if(!m||!i)return;const t=i.value.trim();{const uw=g("pu_unw");if(uw)uw.style.display=t&&purKey(t)!=="Other Expense"?"":"none"}purSubFill(purKey(t));{const ow=g("pu_othw");if(ow)ow.style.display=purKey(t)==="Other Expense"?"":"none"}m.style.display=t?"":"none";if(!t)return;
 const k=purKey(t),lab=(id,x)=>{g(id).previousElementSibling.textContent=x},u=g("pu_u"),lab_=k==="Mistri",oth=k==="Other Expense";
 const L=lab_?["Day"]:(k?PUR_CFG[k]:PUR_DEF);const want=u.value||u.dataset.u;u.innerHTML=L.map(x=>`<option>${x}</option>`).join("");if(L.includes(want))u.value=want;u.disabled=L.length<2;{const nw=g("pu_nw");if(nw){const on=k==="Bricks"&&u.value==="Trolley";nw.style.display=on?"":"none";const nn=g("pu_n"),qq=parseFloat(g("pu_q").value);if(on&&nn&&!nn.value&&qq>0)nn.value=Math.round(qq*2000)}}
 g("pu_r").parentElement.style.display=oth?"none":"";g("pu_q").closest(".puqw").parentElement.style.display=oth?"none":"";
 if(lab_){lab("pu_r","Labour Rate / Day (₹)");g("pu_q").previousElementSibling&&0;g("pu_q").closest(".puqw").previousElementSibling.textContent="Days";lab("pu_a","Labour Payment (₹)")}
-else{lab("pu_r","Rate / "+(u.value||"unit")+" (₹)");g("pu_q").closest(".puqw").previousElementSibling.textContent="Quantity";lab("pu_a",oth?"Amount (₹)":"Total Amount (₹)")}};
-const puBal=()=>{const b=g("pu_b");if(!b)return;const a=parseFloat(g("pu_a").value)||0,pd=parseFloat(g("pu_p").value)||0;b.value=a||pd?Math.round((a-pd)*100)/100:""};const puCalc=()=>{const r=parseFloat(g("pu_r").value),q=parseFloat(g("pu_q").value);if(purKey(g("pu_i").value)==="Bricks"&&g("pu_u").value==="Trolley"&&q>0)g("pu_n").value=Math.round(q*2000);if(r>0&&q>0)g("pu_a").value=Math.round(r*q*100)/100;puBal()};
+else{lab("pu_r","Rate / "+(u.value||"unit")+" (₹)");g("pu_q").closest(".puqw").previousElementSibling.textContent="Quantity";lab("pu_a",oth?"Amount (₹)":"Total Amount (₹)")}{const ls=isLS(),a=g("pu_a"),was=a.dataset.ls==="1",hid=(id,v)=>{const e=g(id);if(e&&e.parentElement)e.parentElement.style.display=v?"none":""};hid("pu_p",ls);hid("pu_b",ls);a.readOnly=ls;
+if(ls){lab("pu_r","Total Amount (₹) – Fixed");g("pu_q").closest(".puqw").previousElementSibling.textContent="Payment (₹)";lab("pu_a","Balance (₹)");
+if(!was){const od=(db.pur||[]).find(x=>x.id==purEd),isO=od&&purKey(od.item)==="Sub Contractor"&&od.unit==="Lump Sum";g("pu_r").value=isO?od.amount:"";g("pu_q").value=isO?(+od.paid||""):"";a.value=""}
+a.dataset.ls="1";puCalc()}
+else if(was){g("pu_r").value="";g("pu_q").value="";a.value="";delete a.dataset.ls}}};
+const puBal=()=>{const b=g("pu_b");if(!b||isLS())return;const a=parseFloat(g("pu_a").value)||0,pd=parseFloat(g("pu_p").value)||0;b.value=a||pd?Math.round((a-pd)*100)/100:""};const puCalc=()=>{const r=parseFloat(g("pu_r").value),q=parseFloat(g("pu_q").value);if(isLS()){const a=g("pu_a"),t=+g("pu_r").value||0,pd=+g("pu_q").value||0;a.value=t||pd?Math.round((t-pd)*100)/100:"";return}if(purKey(g("pu_i").value)==="Bricks"&&g("pu_u").value==="Trolley"&&q>0)g("pu_n").value=Math.round(q*2000);if(r>0&&q>0)g("pu_a").value=Math.round(r*q*100)/100;puBal()};
 on("[data-pi]",b=>{g("pu_i").value=b.dataset.pi;puShow();const r=g("pu_r");if(r&&!r.value)r.focus()});
 {const i=g("pu_i"),r=g("pu_r"),q=g("pu_q"),u=g("pu_u");if(u)u.onchange=puShow;if(i){i.onchange=i.oninput=()=>{puShow();const r=g("pu_r");if(r&&i.value&&!r.value)r.focus()};puShow()}if(i)0;if(r)r.oninput=puCalc;if(q)q.oninput=puCalc;{const a=g("pu_a"),pp=g("pu_p");if(a)a.oninput=puBal;if(pp)pp.oninput=puBal;puBal()}}
 on("#pu_all",()=>{purMon="";purDue=false;render()});{const m=document.getElementById("pu_mon");if(m)m.onchange=()=>{purMon=m.value;purDue=false;render()}}on("#pu_due",()=>{purDue=!purDue;render()});on("#pu_kdue",()=>{purDue=!purDue;render();if(purDue)setTimeout(()=>{const x=document.getElementById("pu_rec");if(x)x.scrollIntoView({behavior:"smooth",block:"start"})},60)});on("#pu_cancel",()=>{purEd=null;render()});
-on("#pu_save",()=>{const date=g("pu_d").value,item=g("pu_i").value.trim(),amount=+g("pu_a").value||0,paid=+g("pu_p").value||0,old=db.pur.find(r=>r.id==purEd),later=old?purPaid(old)-(+old.paid||0):0;
+on("#pu_save",()=>{const LS=isLS(),date=g("pu_d").value,item=g("pu_i").value.trim(),amount=LS?(+g("pu_r").value||0):(+g("pu_a").value||0),paid=LS?(+g("pu_q").value||0):(+g("pu_p").value||0),old=db.pur.find(r=>r.id==purEd),later=old?purPaid(old)-(+old.paid||0):0;
 if(!date||!item||amount<=0){alert("Enter date, category and total amount");return}if(paid<0||paid+later>amount){alert("Paid amount cannot be more than total");return}
 const isO=purKey(item)==="Other Expense",oth=isO&&g("pu_oth")?g("pu_oth").value.trim():"";if(isO&&!oth){alert("Other Expense: naya saman ka naam likhein");g("pu_oth").focus();return}
-const sub=isO?oth:(g("pu_sub")&&g("pu_sub").value!=="__new"?g("pu_sub").value:"");const o={date,item,sub,shop:old?old.shop||"":"",qty:g("pu_q").value.trim(),rate:+g("pu_r").value||0,proj:(()=>{const v=g("pu_pr").value;if(v!="co:Kalpataru")return v;const m=(db.projects||[]).find(p=>pcoN(p.name)=="Kalpataru"&&siteNorm(projPart(p,"site"))==g("pu_st").value);return m?m.id:v})(),site:g("pu_pr").value=="co:All"?"":g("pu_st").value,work:g("pu_pr").value=="co:All"?"":g("pu_wk").value,unit:g("pu_u").disabled&&!g("pu_u").value?"":g("pu_u").value,nos:(purKey(item)==="Bricks"&&g("pu_u").value==="Trolley"&&+g("pu_n").value>0)?+g("pu_n").value:0,amount,paid};if(old)Object.assign(old,o);else db.pur.push({id:"pu"+Date.now(),pays:[],...o});purEd=null;if(purMon!=="")purMon=date.slice(0,7);done()});
+const sub=isO?oth:(g("pu_sub")&&g("pu_sub").value!=="__new"?g("pu_sub").value:"");const o={date,item,sub,shop:old?old.shop||"":"",qty:LS?"1":g("pu_q").value.trim(),rate:+g("pu_r").value||0,proj:(()=>{const v=g("pu_pr").value;if(v!="co:Kalpataru")return v;const m=(db.projects||[]).find(p=>pcoN(p.name)=="Kalpataru"&&siteNorm(projPart(p,"site"))==g("pu_st").value);return m?m.id:v})(),site:g("pu_pr").value=="co:All"?"":g("pu_st").value,work:g("pu_pr").value=="co:All"?"":g("pu_wk").value,unit:g("pu_u").disabled&&!g("pu_u").value?"":g("pu_u").value,nos:(purKey(item)==="Bricks"&&g("pu_u").value==="Trolley"&&+g("pu_n").value>0)?+g("pu_n").value:0,amount,paid};if(old)Object.assign(old,o);else db.pur.push({id:"pu"+Date.now(),pays:[],...o});purEd=null;if(purMon!=="")purMon=date.slice(0,7);done()});
 on("[data-pp]",b=>{const r=db.pur.find(x=>x.id==b.dataset.pp),date=g("pd_"+r.id).value,amt=+g("pm_"+r.id).value||0;if(!date||amt<=0||amt>purBal(r)){alert("Enter date and an amount up to "+inrD(purBal(r)));return}r.pays=[...(r.pays||[]),{id:"p"+Date.now(),date,amt}];done()});
 on("[data-px]",b=>{const[i,p]=b.dataset.px.split("|"),r=db.pur.find(x=>x.id==i);if(dOk()&&confirm("Remove this deposit?")){r.pays=r.pays.filter(x=>x.id!=p);done()}});
 on("[data-pe]",b=>{purEd=b.dataset.pe;render();window.scrollTo(0,0)});on("[data-ps]",b=>{purShare(b.dataset.ps)});on("[data-pg]",b=>{purShareGrp(b.dataset.pg)});
