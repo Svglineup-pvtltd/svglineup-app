@@ -1164,7 +1164,7 @@ const PUR_ITEMS=["Bricks","Reti","Gitti","Sariya","Cement","Mistri","Tiles","Lig
 const purPaid=r=>(+r.paid||0)+(r.pays||[]).reduce((t,x)=>t+(+x.amt||0),0),purBal=r=>Math.round(((+r.amount||0)-purPaid(r))*100)/100;
 function purItemList(M){const G={};M.forEach(r=>{const k=(r.item||"Other")+(r.sub?" – "+r.sub:""),g=G[k]||(G[k]={n:k,rows:[],amt:0,paid:0,q:{}});g.rows.push(r);g.amt+=+r.amount||0;g.paid+=purPaid(r);const q=parseFloat(r.qty);if(q>0){const u=purKey(r.item)==="Mistri"?"Day":r.unit||"";g.q[u]=(g.q[u]||0)+q;if(+r.nos>0)g.nos=(g.nos||0)+(+r.nos)}});
 const qt=g=>Object.entries(g.q).map(([u,q])=>Math.round(q*100)/100+(u?" "+u:"")).join(" + ")+(g.nos?" ("+g.nos+" Nos)":"");
-return `<div class="card"><h2>Items List (${Object.keys(G).length})</h2>${Object.values(G).sort((a,b)=>b.amt-a.amt).map(g=>{const d=Math.round((g.amt-g.paid)*100)/100;return`<details class="puc"><summary><span><b>${esc(g.n)}</b><small>${[qt(g)?esc(qt(g)):"",g.rows.length+" entry"].filter(Boolean).join(" • ")}</small></span><span class="pur-r"><b>${inrD(g.amt)}</b><small class="${d>0?"out":"in"}">${d>0?"Due "+inrD(d):"Paid ✔"}</small></span><i>▾</i></summary><div class="pig"><span>Total <b>${inrD(g.amt)}</b></span><span>Paid <b class="in">${inrD(g.paid)}</b></span><span>Due <b class="${d>0?"out":"in"}">${inrD(d)}</b></span></div><div class="pua" style="margin:0 0 6px"><button type="button" class="x" style="color:var(--pri)" data-pg="${esc(g.n)}">📤 Share All (${g.rows.length})</button></div>${g.rows.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(r=>{const b=purBal(r),mm=purKey(r.item)==="Mistri",u=mm?"Day":r.unit||"",pj=r.proj?(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):"",ln=(l,v)=>v?`<div class="pir"><span>${l}</span><b>${v}</b></div>`:"";return`<div class="pie"><div class="pih"><b>${esc(r.date)}</b><b>${inrD(r.amount)}</b></div>${ln("Project",esc(pj))}${ln("Site",esc(r.site))}${ln("Work",esc(r.work))}${ln(mm?"Days":"Qty",r.qty?esc(r.qty)+(u?" "+esc(u):"")+(+r.nos>0?" ("+esc(r.nos)+" Nos)":""):"")}${ln("Rate",r.rate?inrD(r.rate)+(u?"/"+esc(u):""):"")}${ln("Shop",esc(r.shop))}${ln("Paid at purchase",inrD(r.paid))}${(r.pays||[]).map(x=>ln("Deposit "+esc(x.date),inrD(x.amt))).join("")}<div class="pir"><span>Paid</span><b class="in">${inrD(purPaid(r))}</b></div><div class="pir"><span>${b>0?"Due since "+esc(r.date):"Due"}</span><b class="${b>0?"out":"in"}">${b>0?inrD(b):"Paid ✔"}</b></div><div class="pua"><button type="button" class="x" style="color:var(--pri)" data-ps="${r.id}">📤 Share</button></div></div>`}).join("")}</details>`}).join("")||'<div class="empty">No items yet</div>'}</div>`}
+return `<div class="card"><h2>Items List (${Object.keys(G).length})</h2>${Object.values(G).sort((a,b)=>b.amt-a.amt).map(g=>{const d=Math.round((g.amt-g.paid)*100)/100;return`<details class="puc"><summary><span><b>${esc(g.n)}</b><small>${[qt(g)?esc(qt(g)):"",g.rows.length+" entry"].filter(Boolean).join(" • ")}</small></span><span class="pur-r"><b>${inrD(g.amt)}</b><small class="${d>0?"out":"in"}">${d>0?"Due "+inrD(d):"Paid ✔"}</small></span><i>▾</i></summary><div class="pig"><span>Total <b>${inrD(g.amt)}</b></span><span>Paid <b class="in">${inrD(g.paid)}</b></span><span>Due <b class="${d>0?"out":"in"}">${inrD(d)}</b></span></div><div class="pua" style="margin:0 0 6px"><button type="button" class="x" style="color:var(--pri)" data-pg="${esc(g.n)}">📤 Share All (${g.rows.length})</button></div>${g.rows.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(r=>{const b=purBal(r),mm=purKey(r.item)==="Mistri",u=mm?"Day":r.unit||"",pj=r.proj?(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):"",ln=(l,v)=>v?`<div class="pir"><span>${l}</span><b>${v}</b></div>`:"";return`<div class="pie"><div class="pih"><b>${esc(r.date)}</b><b>${inrD(r.amount)}</b></div>${ln("Project",esc(pj))}${ln("Site",esc(r.site))}${ln("Work",esc(r.work))}${ln(mm?"Days":"Qty",r.qty?esc(r.qty)+(u?" "+esc(u):"")+(+r.nos>0?" ("+esc(r.nos)+" Nos)":""):"")}${ln("Rate",r.rate?inrD(r.rate)+(u?"/"+esc(u):""):"")}${ln("Shop",esc(r.shop))}${ln(purKey(r.item)==="Sub Contractor"?"Paid at work":"Paid at purchase",inrD(r.paid))}${(r.pays||[]).map(x=>ln("Deposit "+esc(x.date),inrD(x.amt))).join("")}<div class="pir"><span>Paid</span><b class="in">${inrD(purPaid(r))}</b></div><div class="pir"><span>${b>0?"Due since "+esc(r.date):"Due"}</span><b class="${b>0?"out":"in"}">${b>0?inrD(b):"Paid ✔"}</b></div><div class="pua"><button type="button" class="x" style="color:var(--pri)" data-ps="${r.id}">📤 Share</button></div></div>`}).join("")}</details>`}).join("")||'<div class="empty">No items yet</div>'}</div>`}
 function purTab(){(db.pur||[]).forEach(r=>["item","sub"].forEach(k=>{if(r[k])r[k]=r[k].replace(/\s*\([^()]*[\u0900-\u097F][^()]*\)/g,"")}));const A=(db.pur||[]).slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")),e=A.find(r=>r.id==purEd)||{},sum=f=>A.reduce((t,r)=>t+f(r),0),pm=purMon??today().slice(0,7),ym=r=>(r.date||"").slice(0,7),M=pm?A.filter(r=>ym(r)==pm):A,due=a=>a.reduce((t,r)=>t+purBal(r),0),L=purDue?A.filter(r=>purBal(r)>0):M;
 const inp=(id,l,t,v,x="")=>`<div><label>${l}</label><input type="${t}" id="${id}" value="${esc(v??"")}" ${x}></div>`,num='step="any" min="0" inputmode="decimal"';
 return`<div class="card"><label>Month</label><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px"><input type="month" id="pu_mon" value="${pm}" style="width:100%;min-width:0;height:50px;margin:0;box-sizing:border-box;padding:0 10px;font-size:14px"><button type="button" class="btn${pm?" g":""}" id="pu_all" style="width:100%;height:50px;margin:0;padding:0;box-sizing:border-box;border:1px solid ${pm?"#dde3ec":"transparent"}">All Months</button></div><div class="kpi pk"><div><small>Total Purchase</small><b>${inrD(M.reduce((t,r)=>t+(+r.amount||0),0))}</b></div><div><small>Paid</small><b class="in">${inrD(M.reduce((t,r)=>t+purPaid(r),0))}</b></div><div id="pu_kdue" role="button" style="cursor:pointer;${purDue?'outline:2px solid var(--bad,#c62828)':''}"><small>Total Dues ›</small><b class="out">${inrD(sum(purBal))}</b></div></div>${pm?`<div class="pus"><small>This Month Due: ${inrD(due(M))}</small><small>Previous Due: ${inrD(due(A.filter(r=>ym(r)<pm)))}</small></div>${due(A.filter(r=>ym(r)>pm))>0?`<small>Upcoming Months Due: ${inrD(due(A.filter(r=>ym(r)>pm)))}</small>`:""}`:""}</div>
@@ -1174,11 +1174,11 @@ ${purItemList(M)}
 <small>${esc(r.date)}${r.proj?" • "+esc(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):""}${r.site?" • "+esc(r.site):""}${r.work?" • "+esc(r.work):""}</small>
 <small>${[r.qty?((purKey(r.item)==="Bricks"&&r.unit==="Trolley"&&+r.nos>0)?"Qty <b>"+esc(r.nos)+" Nos</b> ("+esc(r.qty)+" Trolley)":(m?"Days ":"Qty ")+"<b>"+esc(r.qty)+(r.unit&&!m?" "+esc(r.unit):"")+"</b>"):"",r.rate?"@ <b>"+inrD(r.rate)+(r.unit&&!m?"/"+esc(r.unit):"/day")+"</b>":"",r.shop?esc(r.shop):""].filter(Boolean).join(" • ")}</small>
 <div class="pus"><span>Paid <b class="in">${inrD(purPaid(r))}</b></span><span class="${b>0?"out":"in"}"><b>${b>0?"Due "+inrD(b):"Paid ✔"}</b></span></div>
-<small>Paid at purchase: ${inrD(r.paid)}</small>${(r.pays||[]).map(x=>`<div class="puh"><small>${esc(x.date)} – deposited <b class="in">${inrD(x.amt)}</b></small><button type="button" class="x" data-px="${r.id}|${x.id}">✕</button></div>`).join("")}
+<small>${purKey(r.item)==="Sub Contractor"?"Paid at work":"Paid at purchase"}: ${inrD(r.paid)}</small>${(r.pays||[]).map(x=>`<div class="puh"><small>${esc(x.date)} – deposited <b class="in">${inrD(x.amt)}</b></small><button type="button" class="x" data-px="${r.id}|${x.id}">✕</button></div>`).join("")}
 ${b>0?`<div class="pud"><input type="date" id="pd_${r.id}" value="${today()}"><input type="number" id="pm_${r.id}" placeholder="Amount ₹" ${num} oninput="var v=+this.value||0,b=${b},a=document.getElementById('pa_${r.id}'),o=v>b;a.textContent=o?'Too much! Max '+inrD(b):inrD(Math.round((b-v)*100)/100);a.style.color=o?'#c62828':(b-v<=0?'#15803d':'#c62828')"><div class="pudl">Current Due<b class="out">${inrD(b)}</b></div><div class="pudl">Due after deposit<b id="pa_${r.id}" class="out">${inrD(b)}</b></div><button type="button" class="btn" data-pp="${r.id}">+ Deposit</button></div>`:""}
 <div class="pua"><button type="button" class="x" style="color:var(--pri)" data-ps="${r.id}">📤 Share</button><button type="button" class="x" style="color:var(--pri)" data-pe="${r.id}">✎ Edit</button><button type="button" class="x" data-pdel="${r.id}">✕ Delete</button></div></details>`}).join("")||'<div class="empty">No purchases yet</div>'}</div>`}
 async function purShare(id){
-const r=(db.pur||[]).find(x=>x.id==id);if(!r)return;
+const r=(db.pur||[]).find(x=>x.id==id);if(!r)return;const SC=purKey(r.item)==="Sub Contractor";
 const m=purKey(r.item)==="Mistri",br=purKey(r.item)==="Bricks"&&r.unit==="Trolley"&&+r.nos>0;
 const proj=r.proj?(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):"";
 const qty=r.unit==="Lump Sum"?"":r.qty?(br?r.nos+" Nos ("+r.qty+" Trolley)":m?r.qty+" Days":r.qty+(r.unit?" "+r.unit:"")):"";
@@ -1186,7 +1186,7 @@ const rate=r.unit==="Lump Sum"?"":r.rate?inrD(r.rate)+(m?"/day":r.unit?"/"+r.uni
 const pays=r.pays||[],paid=purPaid(r),bal=purBal(r);
 const itemName=(r.item||"")+(r.sub?" – "+r.sub:"");const A=[["Date",r.date],["Project",proj],["Site",r.site],["Work",r.work],["Shop",r.shop],["Qty",qty],["Rate",rate]].filter(x=>x[1]);
 const B=[["Total Amount",inrD(r.amount),"#111"]];
-if(+r.paid>0)B.push(["Paid at purchase",inrD(r.paid),"#15803d"]);
+if(+r.paid>0)B.push([SC?"Paid at work":"Paid at purchase",inrD(r.paid),"#15803d"]);
 pays.forEach(x=>B.push(["Deposit "+x.date,inrD(x.amt),"#15803d"]));
 B.push(["Total Paid",inrD(paid),"#15803d"]);
 B.push([bal>0?"Balance Due (since "+r.date+")":"Balance",bal>0?inrD(bal):"Paid ✔",bal>0?"#c62828":"#15803d",1]);
@@ -1199,7 +1199,7 @@ g.textBaseline="alphabetic";g.textAlign="left";
 g.fillStyle="#0f8f8f";g.font="bold 50px sans-serif";g.fillText("Svgline-up Pvt Ltd",P+152,80);
 g.fillStyle="#555";g.font="30px sans-serif";g.fillText("Pipeline & Civil Work",P+152,126);
 g.fillStyle="#0f8f8f";g.fillRect(P,166,W-2*P,5);
-g.fillStyle="#111";g.font="bold 38px sans-serif";g.textAlign="center";g.fillText("PURCHASE STATEMENT",W/2,232);
+g.fillStyle="#111";g.font="bold 38px sans-serif";g.textAlign="center";g.fillText(SC?"WORK STATEMENT":"PURCHASE STATEMENT",W/2,232);
 g.textAlign="left";
 const fit=(t,mw,sz,bold)=>{let z=sz;do{g.font=(bold?"bold ":"")+z+"px sans-serif";z--}while(g.measureText(t).width>mw&&z>14)};
 g.fillStyle="#e6f4f1";g.fillRect(P,264,W-2*P,70);g.fillStyle="#0f8f8f";g.textAlign="center";fit(itemName,W-2*P-40,42,true);g.fillText(itemName,W/2,264+48);g.textAlign="left";let y=358;
@@ -1208,30 +1208,30 @@ A.forEach(x=>row(x[0],x[1]));
 y+=12;g.fillStyle="#0f8f8f";g.fillRect(P,y,W-2*P,3);y+=22;
 B.forEach(x=>row(x[0],x[1],x[2],x[3]));
 g.fillStyle="#6b7280";g.font="bold 32px sans-serif";g.textAlign="center";g.fillText("Svgline-up Pvt Ltd",W/2,H-32);
-const txt=["Svgline-up Pvt Ltd – Purchase Statement","Item: "+itemName].concat(A.map(x=>x[0]+": "+x[1]),B.map(x=>x[0]+": "+x[1])).join("\n");
+const txt=["Svgline-up Pvt Ltd – "+(SC?"Work":"Purchase")+" Statement","Item: "+itemName].concat(A.map(x=>x[0]+": "+x[1]),B.map(x=>x[0]+": "+x[1])).join("\n");
 const tshare=()=>{if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}};
 try{
 const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));
-const f=new File([blob],"Purchase_"+(r.item||"item").replace(/[^A-Za-z0-9]+/g,"_")+"_"+r.date+".png",{type:"image/png"});
-if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Svgline-up Purchase Statement"});return}
+const f=new File([blob],(SC?"Work_":"Purchase_")+(r.item||"item").replace(/[^A-Za-z0-9]+/g,"_")+"_"+r.date+".png",{type:"image/png"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Svgline-up "+(SC?"Work":"Purchase")+" Statement"});return}
 }catch(e){if(e&&e.name==="AbortError")return}
 tshare()}
 async function purShareGrp(name){
 const pm=purMon??today().slice(0,7),ym=r=>(r.date||"").slice(0,7);
 const rows=(db.pur||[]).filter(r=>((r.item||"Other")+(r.sub?" – "+r.sub:""))==name&&(!pm||ym(r)==pm)).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-if(!rows.length)return;
+if(!rows.length)return;const SC=purKey(rows[0].item)==="Sub Contractor";
 const tot=rows.reduce((t,r)=>t+(+r.amount||0),0),pd=rows.reduce((t,r)=>t+purPaid(r),0),du=Math.round((tot-pd)*100)/100;
 const blocks=rows.map(r=>{const m=purKey(r.item)==="Mistri",br=purKey(r.item)==="Bricks"&&r.unit==="Trolley"&&+r.nos>0,b=purBal(r);
 const proj=r.proj?(r.proj=="co:Kalpataru"?"Kalpataru":pname(r.proj)):"";
 const qty=r.unit==="Lump Sum"?"":r.qty?(br?r.nos+" Nos ("+r.qty+" Trolley)":m?r.qty+" Days":r.qty+(r.unit?" "+r.unit:"")):"";
 const rate=r.unit==="Lump Sum"?"":r.rate?inrD(r.rate)+(m?"/day":r.unit?"/"+r.unit:""):"";
 const L=[["Project",proj],["Site",r.site],["Work",r.work],["Shop",r.shop],["Qty",qty],["Rate",rate]].filter(x=>x[1]).map(x=>[x[0],x[1]]);
-if(+r.paid>0)L.push(["Paid at purchase",inrD(r.paid),"#15803d"]);
+if(+r.paid>0)L.push([SC?"Paid at work":"Paid at purchase",inrD(r.paid),"#15803d"]);
 (r.pays||[]).forEach(x=>L.push(["Deposit "+x.date,inrD(x.amt),"#15803d"]));
 L.push(["Paid",inrD(purPaid(r)),"#15803d"]);L.push([b>0?"Due (since "+r.date+")":"Balance",b>0?inrD(b):"Paid ✔",b>0?"#c62828":"#15803d"]);
 return{d:r.date,a:inrD(r.amount),L}});
 const W=900,P=40,RH=52,HH=56,top=358,sumH=RH*3+30,H=top+sumH+blocks.reduce((t,b)=>t+HH+b.L.length*RH+24,0)+110;
-if(H>30000){const t=["Svgline-up Pvt Ltd – Purchase Statement","Item: "+name,"Total: "+inrD(tot),"Paid: "+inrD(pd),(du>0?"Due: "+inrD(du):"Paid ✔")].concat(blocks.map(b=>"\n"+b.d+" – "+b.a+"\n"+b.L.map(x=>x[0]+": "+x[1]).join("\n"))).join("\n");if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}return}
+if(H>30000){const t=["Svgline-up Pvt Ltd – "+(SC?"Work":"Purchase")+" Statement","Item: "+name,"Total: "+inrD(tot),"Paid: "+inrD(pd),(du>0?"Due: "+inrD(du):"Paid ✔")].concat(blocks.map(b=>"\n"+b.d+" – "+b.a+"\n"+b.L.map(x=>x[0]+": "+x[1]).join("\n"))).join("\n");if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}return}
 const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
 g.fillStyle="#fff";g.fillRect(0,0,W,H);
 const logo=document.querySelector("img.logo");
@@ -1240,7 +1240,7 @@ g.textBaseline="alphabetic";g.textAlign="left";
 g.fillStyle="#0f8f8f";g.font="bold 50px sans-serif";g.fillText("Svgline-up Pvt Ltd",P+152,80);
 g.fillStyle="#555";g.font="30px sans-serif";g.fillText("Pipeline & Civil Work",P+152,126);
 g.fillStyle="#0f8f8f";g.fillRect(P,166,W-2*P,5);
-g.fillStyle="#111";g.font="bold 38px sans-serif";g.textAlign="center";g.fillText("PURCHASE STATEMENT",W/2,232);
+g.fillStyle="#111";g.font="bold 38px sans-serif";g.textAlign="center";g.fillText(SC?"WORK STATEMENT":"PURCHASE STATEMENT",W/2,232);
 const fit=(t,mw,sz,bold)=>{let z=sz;do{g.font=(bold?"bold ":"")+z+"px sans-serif";z--}while(g.measureText(t).width>mw&&z>14)};
 g.fillStyle="#e6f4f1";g.fillRect(P,264,W-2*P,70);g.fillStyle="#0f8f8f";g.textAlign="center";fit(name,W-2*P-40,42,true);g.fillText(name,W/2,264+48);g.textAlign="left";let y=top;
 const row=(l,v,col,bold)=>{if(bold){g.fillStyle=col=="#c62828"?"#fdecec":"#e8f6ee";g.fillRect(P,y,W-2*P,RH-1)}const ix=bold?16:0;g.fillStyle="#4b5563";g.font="29px sans-serif";g.textAlign="left";g.fillText(l,P+ix,y+35);g.fillStyle=col||"#111";g.textAlign="right";fit(String(v),W-2*P-290,29,true);g.fillText(String(v),W-P-ix,y+35);g.fillStyle="#e5e7eb";g.fillRect(P,y+RH-1,W-2*P,1);y+=RH};
@@ -1248,12 +1248,12 @@ row("Total Amount",inrD(tot));row("Total Paid",inrD(pd),"#15803d");row(du>0?"Tot
 y+=30;
 blocks.forEach(b=>{g.fillStyle="#e6f4f1";g.fillRect(P,y,W-2*P,HH-6);g.fillStyle="#111";g.font="bold 28px sans-serif";g.textAlign="left";g.fillText(b.d,P+14,y+36);g.textAlign="right";g.fillText(b.a,W-P-14,y+36);y+=HH;b.L.forEach(x=>row(x[0],x[1],x[2]));y+=24});
 g.fillStyle="#6b7280";g.font="bold 32px sans-serif";g.textAlign="center";g.fillText("Svgline-up Pvt Ltd",W/2,H-32);
-const txt=["Svgline-up Pvt Ltd – Purchase Statement","Item: "+name,"Total: "+inrD(tot),"Paid: "+inrD(pd),(du>0?"Due: "+inrD(du):"Paid ✔")].concat(blocks.map(b=>"\n"+b.d+" – "+b.a+"\n"+b.L.map(x=>x[0]+": "+x[1]).join("\n"))).join("\n");
+const txt=["Svgline-up Pvt Ltd – "+(SC?"Work":"Purchase")+" Statement","Item: "+name,"Total: "+inrD(tot),"Paid: "+inrD(pd),(du>0?"Due: "+inrD(du):"Paid ✔")].concat(blocks.map(b=>"\n"+b.d+" – "+b.a+"\n"+b.L.map(x=>x[0]+": "+x[1]).join("\n"))).join("\n");
 const tshare=()=>{if(navigator.share){navigator.share({text:txt}).catch(()=>{})}else{window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank")}};
 try{
 const blob=await new Promise(ok=>c.toBlob(ok,"image/png"));
-const f=new File([blob],"Purchase_"+name.replace(/[^A-Za-z0-9]+/g,"_")+"_All.png",{type:"image/png"});
-if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Svgline-up Purchase Statement"});return}
+const f=new File([blob],(SC?"Work_":"Purchase_")+name.replace(/[^A-Za-z0-9]+/g,"_")+"_All.png",{type:"image/png"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Svgline-up "+(SC?"Work":"Purchase")+" Statement"});return}
 }catch(e){if(e&&e.name==="AbortError")return}
 tshare()}
 function puSel(e){if(e.proj=="co:All"||e.site=="All Kalpataru")return "co:All";if(e.proj){const p=(db.projects||[]).find(x=>x.id==e.proj);return p&&pcoN(p.name)!="Kalpataru"?p.id:"co:Kalpataru"}return e.site?"co:Kalpataru":""}
