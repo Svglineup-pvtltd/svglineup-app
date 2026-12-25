@@ -627,24 +627,29 @@ const wNos=A=>A.reduce((t,r)=>t+(r.rows||[r]).reduce((x,o)=>x+(+o.qty||0),0),0);
 const wHead=(t,A)=>`<div style="margin:12px 0 4px;font-weight:700;color:${WC[t]}">${t} Work – ${t=="Pipeline"?r2(A.reduce((x,r)=>x+kaamLen(r),0))+" m":wNos(A)+(t=="Civil"?" m³":" Nos")} • ${inr(Math.round(A.reduce((x,r)=>x+dprTot(r),0)))}</div>`;
 function gdCard(L){const A=L.filter(r=>wType(r)=="Guard"),M={};A.forEach(r=>(r.rows||[]).forEach(o=>{const k=(o.item||"-")+"|"+(o.unit||"");const x=M[k]||(M[k]={q:0,a:0});x.q+=+o.qty||0;x.a+=+o.total||0}));const ks=Object.keys(M);if(!ks.length)return"";const T=ks.reduce((t,k)=>t+M[k].a,0);return`<div class="card"><div style="margin:12px 0 4px;font-weight:700;color:#0f766e">Guard Room – Materials • ${inr(Math.round(T))}</div>${tb(["Material","Qty","Amount"],ks.map(k=>[esc(k.split("|")[0]),r2(M[k].q)+" "+esc(k.split("|")[1]),inr(Math.round(M[k].a))]),"")}</div>`}function wMonth(L){return ["Civil","HSC"].map(t=>{const A=L.filter(r=>wType(r)==t),M={};A.forEach(r=>{const o=M[r.work||"-"]||(M[r.work||"-"]={n:0,a:0});o.n+=wNos([r]);o.a+=dprTot(r)});
  return!A.length?"":`<div class="card">${wHead(t,A)}${tb(["Work","Nos","Amount"],Object.keys(M).map(k=>[esc(k),r2(M[k].n),inr(Math.round(M[k].a))]),"No "+t+" work this month")}</div>`}).join("")+gdCard(L)}
+function cmRows(ok){return(db.comm||[]).flatMap(c=>cmSteps(c).map((x,i,a)=>({d:x.d,v:c.village||"",p:x.p,a:Math.round((+c.amount||0)*x.p/100)-Math.round((+c.amount||0)*(i?a[i-1].p:0)/100)}))).filter(x=>ok(x.d||"")).sort((a,b)=>a.d.localeCompare(b.d))}
+const cmSum=R=>R.reduce((t,x)=>t+x.a,0),cmTbl=R=>R.length?tb(["Date","Village","Work %","Amount"],R.map(x=>[esc(x.d),esc(x.v),x.p+"%",`<b>${inr(x.a)}</b>`]),""):"";
+function useN(v){try{return +(JSON.parse(localStorage.getItem("svg_use_all")||"{}")[v])||0}catch(e){return 0}}
 function kmSites(c,A){const P={};A.forEach(r=>{(P[r.project||""]=P[r.project||""]||[]).push(r)});
  const mine=db.projects.filter(p=>c?kaamCo({project:p.id})==c:false);
  if(pf=="all")mine.forEach(p=>{P[p.id]=P[p.id]||[]});
  const re=c?new RegExp("^\\s*"+c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*[-–—:]\\s*","i"):null;
  const L=Object.keys(P).map(p=>{const nm=pname(p);return{id:c+"|"+p,name:(re?nm.replace(re,""):nm)||nm,L:P[p]}});
  if(pf=="all"&&(c=="Kalpataru"||mine.length))SITE_OPTS.forEach(o=>{const k=o.split(" ")[0].toLowerCase();if(!L.some(x=>x.name.toLowerCase().includes(k)))L.push({id:c+"|"+o,name:o,L:[]})});
- return L.sort((a,b)=>a.name.localeCompare(b.name)).map(x=>(c&&c!="Kalpataru"?Object.assign(x,{name:c+" – "+x.name}):x))}
+ const sc=x=>useN(x.id.slice(c.length+1))+useN(siteNorm(x.name));L.sort((a,b)=>sc(b)-sc(a)||a.name.localeCompare(b.name));const pl=c=="Kalpataru"&&L.find(x=>/pipeline/i.test(x.name));if(pl)pl.cm=true;
+ return L.map(x=>(c&&c!="Kalpataru"?Object.assign(x,{name:c+" – "+x.name}):x))}
 function kmCard(key,name,total,body){const O=window.kmO||(window.kmO={}),k=Object.keys(SITE_CLR).find(x=>name.toLowerCase().includes(x.split(" ")[0].toLowerCase())),col=SITE_CLR[k]||"#475569";
  return`<details class="card" data-km="${esc(key)}"${O[key]?" open":""} ontoggle="(window.kmO||(window.kmO={}))[this.dataset.km]=this.open" style="border-left:6px solid ${col};padding-top:0;padding-bottom:0;overflow:hidden"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -14px;padding:16px 14px;background:color-mix(in srgb,${col} 12%,transparent);color:${col};font-weight:800;font-size:17px"><span>${esc(name)}</span><span style="white-space:nowrap">${inr(Math.round(total))} <span aria-hidden="true">\u25be</span></span></summary><div style="padding:4px 0 10px">${body||'<div class="empty">No entry</div>'}</div></details>`}
-function kaamDay(){const L=flt(db.dpr).filter(r=>r.date==kdate),TL=L.reduce((t,r)=>t+kaamLen(r),0),TA=L.reduce((t,r)=>t+dprTot(r),0);
+function kaamDay(){const L=flt(db.dpr).filter(r=>r.date==kdate&&kaamCo(r)!="Triraj"),cur=(kmsub=="Other"&&L.some(r=>COS.indexOf(kaamCo(r))<0))?"Other":kmsub?"Kalpataru":"",S=L.filter(r=>cur=="Other"?COS.indexOf(kaamCo(r))<0:kaamCo(r)==cur),TL=S.reduce((t,r)=>t+kaamLen(r),0),TA=S.reduce((t,r)=>t+dprTot(r),0)+(cur=="Kalpataru"?cmSum(cmRows(d=>d==kdate)):0);
  const G=c=>L.filter(r=>c?kaamCo(r)==c:COS.indexOf(kaamCo(r))<0),
- box=c=>kmSites(c,G(c)).map(x=>kmCard("d|"+x.id,x.name,x.L.reduce((t,r)=>t+dprTot(r),0),x.L.map(r=>{const[a,b]=line("dpr",r);return`<div class="row"><div><b>${a}</b><span>${b}</span></div></div>`}).join(""))).join("");
- return`<div class="card"><h2>Daily Work</h2><label>Date</label><input type="date" value="${kdate}" style="max-width:200px" onchange="kdate=this.value||kdate;render()"><div class="kpi" style="margin-top:8px"><div><small>Total length</small><b>${r2(TL)} m</b></div><div><small>DPR/Work Total</small><b class="in">${inr(Math.round(TA))}</b></div></div></div>`+box("Kalpataru")+box("Triraj")+box("")}
+ box=c=>kmSites(c,G(c)).map(x=>{const rows=A=>A.map(r=>{const[,b]=line("dpr",r);return`<div class="row"><div>${x.cm?"":`<b>${esc(r.work||"")}</b>`}<span>${b}</span></div></div>`}).join(""),CR=x.cm?cmRows(d=>d==kdate):[],isC=r=>r.work=="Commissioning",sec=(t,A,extra,sum)=>`<div style="padding:10px 0 4px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${t}</b><b class="in">${inr(Math.round(sum))}</b></div>${rows(A)+extra||'<div class="empty" style="padding:6px">No entry</div>'}</div>`,tot=A=>A.reduce((t,r)=>t+dprTot(r),0),CA=x.L.filter(isC),PA=x.L.filter(r=>!isC(r));
+  return kmCard("d|"+x.id,x.name,tot(x.L)+cmSum(CR),x.cm?sec("Pipeline laying",PA,"",tot(PA))+sec("Commissioning",CA,cmTbl(CR),tot(CA)+cmSum(CR)):rows(x.L))}).join("");
+ return`<div class="card"><h2>Daily Work</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><label>Date</label><input type="date" value="${kdate}" style="width:100%;min-width:0" onchange="kdate=this.value||kdate;render()"></div><div><label>Project Name</label><select style="width:100%;min-width:0" onchange="kmsub=this.value;render()">${["Kalpataru"].concat(G("").length?["Other"]:[]).map(t=>`<option${kmsub==t?" selected":""}>${t}</option>`).join("")}</select></div></div><div class="kpi" style="margin-top:8px"><div><small>Total length</small><b>${r2(TL)} m</b></div><div><small>DPR/Work Total</small><b class="in">${inr(Math.round(TA))}</b></div></div></div>`+(cur?box(cur=="Other"?"":cur):'<div class="card"><div class="empty">Project Name chuniye</div></div>')}
 function kaamMon0(){const L=flt(db.dpr).filter(r=>(r.date||"").slice(0,7)==mon);
  const G=c=>L.filter(r=>c?kaamCo(r)==c:COS.indexOf(kaamCo(r))<0),
  box=(c,t)=>{const A=G(c),P={};A.forEach(r=>{(P[r.project||""]=P[r.project||""]||[]).push(r)});const ps=Object.keys(P).sort((a,b)=>pname(a).localeCompare(pname(b))),rc=kaamRc(c);
-  return kmSites(c,A).map(x=>kmSite(x.id,x.name,x.L)).join("")};
- return`<div class="kmw"><div class="card"><h2>Monthly Work</h2><label>Month</label><input type="month" value="${mon}" style="max-width:200px" onchange="mon=this.value||mon;render()"></div>`+(()=>{const oth=G("").length>0,cur=(kmsub=="Other"&&!oth)?"Kalpataru":kmsub,tabs=["Kalpataru","Triraj"].concat(oth?["Other"]:[]),n=tabs.length;return`<div class="grid noprint" style="grid-template-columns:repeat(${n},1fr);gap:8px;margin:-4px 0 4px">`+tabs.map(t=>{const c=kaamRc(t=="Other"?"":t),on=cur==t;return`<button class="sbn s2" style="${on?`background:${c};border-color:${c};color:#fff`:`background:transparent;border:2px solid ${c};color:${c}`};font-weight:700" onclick="kmsub='${t}';render()">${t}</button>`}).join("")+`</div>`+box(cur=="Other"?"":cur,cur)})()+"</div>"}
+  return kmSites(c,A).map(x=>kmSite(x.id,x.name,x.L,x.cm)).join("")};
+ return`<div class="kmw"><div class="card"><h2>Monthly Work</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><label>Month</label><input type="month" value="${mon}" style="width:100%;min-width:0" onchange="mon=this.value||mon;render()"></div><div><label>Project Name</label><select style="width:100%;min-width:0" onchange="kmsub=this.value;render()">${["Kalpataru"].concat(G("").length?["Other"]:[]).map(t=>`<option${kmsub==t?" selected":""}>${t}</option>`).join("")}</select></div></div></div>`+(()=>{const oth=G("").length>0,cur=(kmsub=="Other"&&oth)?"Other":kmsub?"Kalpataru":"";return cur?box(cur=="Other"?"":cur,cur):'<div class="card"><div class="empty">Project Name chuniye</div></div>'})()+"</div>"}
 const KS=()=>'<div class="grid noprint" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button class="sbn s2 pn '+(dprSub=="kd"?"on":"")+'" data-dps="kd">Daily Work</button><button class="sbn s2 pd '+(dprSub=="km"?"on":"")+'" data-dps="km">Monthly Work</button></div>';
 let cmEd=null,cmOpen=null;const cmV=new Set();
 const cmLab=id=>db.att.filter(a=>a.cmv==id&&wage(a)>0),cmOth=id=>db.fin.filter(x=>x.cmv==id),cmDt=d=>(d||"").split("-").reverse().join("-");let cmDay={};
@@ -696,12 +701,13 @@ function dprBlock(L,noKpi){if(L.length&&L.every(r=>wType(r)=="Guard"))return gdB
  const N={};L.forEach(r=>(r.rows||[r]).forEach(o=>{N[r.date]=(N[r.date]||0)+(+o.qty||0)}));const TN=r2(Object.values(N).reduce((a,b)=>a+b,0));
  if(L.length&&L.every(r=>wType(r)=="HSC"))return`<div class="kpi" style="margin-top:8px${noKpi?";display:none":""}"><div><small>Total HSC</small><b>${TN} nos</b></div><div><small>Total amount</small><b class="in">${inr(Math.round(TA))}</b></div></div>${tb(["Date","HSC (nos)","Amount"],ks.map(k=>[esc(k),r2(N[k]||0),`<b>${inr(Math.round(D[k].a))}</b>`]).concat([["<b>Total</b>","<b>"+TN+" nos</b>","<b>"+inr(Math.round(TA))+"</b>"]]),"No DPR this month")}`;
  return`<div class="kpi" style="margin-top:8px${noKpi?";display:none":""}"><div><small>Total length</small><b>${r2(TL)} m</b></div><div><small>Total amount</small><b class="in">${inr(Math.round(TA))}</b></div></div>${tb(["Date","Pipe (count)","Length (m)","Amount"],ks.map(k=>[esc(k),Object.keys(D[k].p).map(n=>esc(n)+" × "+D[k].p[n]).join("<br>")||"-",r2(D[k].l),`<b>${inr(Math.round(D[k].a))}</b>`]).concat(ks.length?[["<b>Total</b>","<b>"+ks.reduce((t,k)=>t+Object.values(D[k].p).reduce((a,b)=>a+(+b||0),0),0)+" nos</b>","<b>"+r2(TL)+"</b>","<b>"+inr(Math.round(TA))+"</b>"]]:[]),"No DPR this month")}${pipeTbl(PP)}`}
-function kmSite(id,name,L){const O=window.kmO||(window.kmO={}),key=Object.keys(SITE_CLR).find(x=>name.toLowerCase().includes(x.toLowerCase())),W={};
+function kmSite(id,name,L,cm){const CR=cm?cmRows(d=>d.slice(0,7)==mon):[];const O=window.kmO||(window.kmO={}),key=Object.keys(SITE_CLR).find(x=>name.toLowerCase().includes(x.toLowerCase())),W={};
  L.forEach(r=>{(W[r.work||"Work not selected"]=W[r.work||"Work not selected"]||[]).push(r)});
+ if(cm){W["Pipeline laying"]=W["Pipeline laying"]||[];W["Commissioning"]=W["Commissioning"]||[]}
  const col=SITE_CLR[key]||"#475569",amt=A=>inr(Math.round(A.reduce((t,r)=>t+dprTot(r),0)));
  const qty=A=>{if(A.every(r=>wType(r)=="Guard"))return"";if(A.every(r=>wType(r)=="Pipeline"))return r2(A.reduce((t,r)=>t+kaamLen(r),0))+" m";return r2(wNos(A))+(A.every(r=>wType(r)=="Civil")?" m³":" nos")};
- const row=w=>{const A=W[w],q=qty(A);return`<div style="padding:12px 0 4px"><div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px"><span><b>${esc(w)}</b>${q?` <small style="color:var(--mut)">${q}</small>`:""}</span><b class="in" style="white-space:nowrap">${amt(A)}</b></div>${dprBlock(A,true)}</div>`};
- return kmCard("m|"+id,name,L.reduce((t,r)=>t+dprTot(r),0),Object.keys(W).sort().map(row).join(""))}
+ const row=w=>{const A=W[w],isC=cm&&w=="Commissioning",q=A.length&&!isC?qty(A):"",sum=A.reduce((t,r)=>t+dprTot(r),0)+(isC?cmSum(CR):0),body=(A.length?dprBlock(A,true):"")+(isC?cmTbl(CR):"");return`<div style="padding:12px 0 4px"><div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px"><span><b>${esc(w)}</b>${q?` <small style="color:var(--mut)">${q}</small>`:""}</span><b class="in" style="white-space:nowrap">${inr(Math.round(sum))}</b></div>${body||'<div class="empty" style="padding:6px">No entry</div>'}</div>`};
+ return kmCard("m|"+id,name,L.reduce((t,r)=>t+dprTot(r),0)+cmSum(CR),Object.keys(W).sort((a,b)=>useN(b)-useN(a)||(b=="Pipeline laying")-(a=="Pipeline laying")||a.localeCompare(b)).map(row).join(""))}
 function dsSite(p,L){const O=window.dsO=window.dsO||{},amt=Math.round(L.reduce((t,r)=>t+(r.rows||[r]).reduce((x,o)=>x+(+o.total||0),0),0)),W={};
  L.forEach(r=>{(W[r.work||"-"]=W[r.work||"-"]||[]).push(r)});
  const body=L.every(r=>wType(r)=="Guard")?dprBlock(L):Object.keys(W).sort().map(w=>`<h2 style="margin-top:14px">${esc(w)}</h2>${dprBlock(W[w])}`).join("");
@@ -2185,7 +2191,9 @@ var saved=[];try{saved=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}if(
 var entries=[],fixed=[],mov=[];
 function mk(o){return{i:o.index,t:(o.textContent||"").trim()||"—",v:o.value,d:o.disabled,k:o.value||(o.textContent||"").trim()}}
 Array.prototype.forEach.call(sel.children,function(ch){if(ch.tagName==="OPTGROUP"){entries.push({g:ch.label});Array.prototype.forEach.call(ch.children,function(o){if(o.tagName==="OPTION"&&!o.hidden)entries.push(mk(o))})}else if(ch.tagName==="OPTION"&&!ch.hidden)entries.push(mk(ch))});
-if(!hasGroup){entries.forEach(function(x){(x.v===""?fixed:mov).push(x)});mov.sort(function(a,b){var x=saved.indexOf(a.k),y=saved.indexOf(b.k);if(x<0)x=1e6+a.i;if(y<0)y=1e6+b.i;return x-y})}
+var use=readJ("svg_use:"+key)||{};
+function order(){mov.sort(function(a,b){var d=(use[b.k]||0)-(use[a.k]||0);if(d)return d;var x=saved.indexOf(a.k),y=saved.indexOf(b.k);if(x<0)x=1e6+a.i;if(y<0)y=1e6+b.i;return x-y})}
+if(!hasGroup){entries.forEach(function(x){(x.v===""?fixed:mov).push(x)});order()}
 var canMove=!hasGroup&&mov.length>1,cur=sel.selectedIndex,movedKey=null,firstDraw=true;
 var bx=document.createElement("div");bx.id="selPickBox";
 bx.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px";
@@ -2200,7 +2208,7 @@ return '<div'+(on?' data-sel="1"':'')+' style="display:flex;align-items:center;p
 var head='<span style="flex:1;min-width:0;font-size:18px;font-weight:800;letter-spacing:0;color:#0b6b5c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(title)+'</span>'+(canMove?'<span style="margin-left:10px;width:74px;text-align:center;color:#4338ca">REORDER</span><span style="width:21px;flex:none"></span>':'')+'<span style="width:46px;flex:none;text-align:center;color:#ea580c">SELECT</span>';
 bx.innerHTML='<style>@keyframes sdFlash{from{background:#fde68a}to{background:#fff}}</style><div style="background:#fff;color:#111;width:100%;max-width:400px;max-height:80vh;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.35)"><div style="display:flex;align-items:center;padding:14px 18px 8px;border-bottom:1px solid #eee;font-size:11px;font-weight:700;letter-spacing:.3px;color:#6b7280">'+head+'</div><div data-list style="overflow:auto;flex:1">'+rows+'</div><div style="padding:12px 18px;border-top:1px solid #eee"><button type="button" data-close style="width:100%;min-height:0;height:44px;margin:0;padding:0;border:0;border-radius:10px;background:#f1f5f9;color:#334155;font-size:16px;font-weight:700;box-shadow:none">Close</button></div></div>';
 bx.querySelectorAll("[data-ix]").forEach(function(r){r.onclick=function(){var ix=+r.getAttribute("data-ix");if(sel.options[ix]&&sel.options[ix].disabled)return;sel.selectedIndex=ix;sel.dispatchEvent(new Event("input",{bubbles:true}));sel.dispatchEvent(new Event("change",{bubbles:true}));bx.remove()}});
-bx.querySelectorAll("button[data-k]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var k=+b.getAttribute("data-k"),j=k+ +b.getAttribute("data-d");if(j<0||j>=mov.length)return;var t=mov[k];mov[k]=mov[j];mov[j]=t;movedKey=t.k;try{localStorage.setItem(key,JSON.stringify(mov.map(function(m){return m.k})))}catch(e){}draw()}});
+bx.querySelectorAll("button[data-k]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();var k=+b.getAttribute("data-k"),j=k+ +b.getAttribute("data-d");if(j<0||j>=mov.length)return;var t=mov[k];mov[k]=mov[j];mov[j]=t;movedKey=t.k;saved=mov.map(function(m){return m.k});use={};try{localStorage.removeItem("svg_use:"+key);localStorage.setItem(key,JSON.stringify(mov.map(function(m){return m.k})))}catch(e){}draw()}});
 bx.querySelector("[data-close]").onclick=function(){bx.remove()};
 var nl=bx.querySelector("[data-list]");
 if(firstDraw){firstDraw=false;var s=bx.querySelector("[data-sel]");if(s&&s.scrollIntoView){try{s.scrollIntoView({block:"center"})}catch(e){}}}else nl.scrollTop=st;
@@ -2208,6 +2216,10 @@ if(firstDraw){firstDraw=false;var s=bx.querySelector("[data-sel]");if(s&&s.scrol
 bx.onclick=function(e){if(e.target===bx)bx.remove()};
 document.body.appendChild(bx);draw();
 }
+function readJ(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+function add(k,v){var o=readJ(k)||{};o[v]=(o[v]||0)+1;try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
+/* entry save hote hi is mobile me ginti badhao */
+document.addEventListener("submit",function(e){Array.prototype.forEach.call(e.target.querySelectorAll("select"),function(s){var v=s.value;if(!v)return;add("svg_use:svg_sel_order:"+(s.id||s.name||titleOf(s)),v);add("svg_use_all",v)})},true);
 function selOf(e){return e.target&&e.target.closest?e.target.closest("select"):null}
 document.addEventListener("mousedown",function(e){var s=selOf(e);if(!ok(s))return;e.preventDefault();s.blur();open(s)},true);
 document.addEventListener("click",function(e){var s=selOf(e);if(!ok(s))return;e.preventDefault();e.stopPropagation()},true);
@@ -2310,5 +2322,13 @@ document.addEventListener("keydown",function(e){if(e.key=="Escape")close();else 
 .aim>.card:first-child details{padding-left:6px!important;padding-right:5px!important}
 .aim>.card{min-width:0!important;width:auto!important}
 </style>
+<script>
+/* Sirf dikhne me "Kalpataru - " hatao; saved data aur option value wahi rehti hai */
+(()=>{const R=/Kalpataru\s+[-\u2013\u2014]\s+/g;
+const fix=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+while(n=w.nextNode()){const p=n.parentElement;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName))continue;R.lastIndex=0;if(!R.test(n.nodeValue))continue;
+if(p.tagName=="OPTION"&&!p.hasAttribute("value"))p.setAttribute("value",p.value);n.nodeValue=n.nodeValue.replace(R,"")}};
+new MutationObserver(fix).observe(document.body,{childList:true,subtree:true,characterData:true});fix()})();
+</script>
 </body>
 </html>
