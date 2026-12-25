@@ -2371,21 +2371,25 @@ new MutationObserver(fix).observe(document.body,{childList:true,subtree:true,cha
 <script>
 /* DPR entry: Site/Work ke card */
 (function(){
- var C=[["Pipeline laying","Pipeline Work","Pipeline laying","#2563eb"],["Gap Closing","Pipeline Work","Gap Closing","#0f766e"],["Commissioning","Pipeline Work","Commissioning","#be185d"],["Guard Room","Guard Room","","#7c3aed"],["HSC","HSC Work","","#15803d"],["Civil","Civil Work","","#c2410c"]];
+ var C=[["Pipeline laying","Pipeline Work","Pipeline laying","#b91c1c"],["Gap Closing","Pipeline Work","Gap Closing","#a16207"],["Commissioning","Pipeline Work","Commissioning","#0e7490"],["Guard Room","Guard Room","","#4338ca"],["HSC","HSC Work","","#a21caf"],["Civil","Civil Work","","#3f6212"]];
  function pick(el,v){el.value=v;el.dispatchEvent(new Event("change",{bubbles:true}))}
- function paint(f,box){var si=f.elements.site,wk=f.elements.work;
-  box.querySelectorAll("button").forEach(function(b){var c=C[b.dataset.i],on=si.value==c[1]&&(!c[2]||wk.value==c[2]);b.style.background=on?c[3]:"transparent";b.style.color=on?"#fff":c[3]});
+ var open=null,css=document.createElement("style");css.textContent="form.dprclosed>:not(h2):not(.dprc){display:none!important}";document.head.appendChild(css);
+ function editing(){return typeof editId!="undefined"&&!!editId}
+ function paint(f,box){var si=f.elements.site,wk=f.elements.work,shut=open===null&&!editing();
+  if(f.classList.contains("dprclosed")!=shut)f.classList.toggle("dprclosed",shut);
+  box.querySelectorAll("button").forEach(function(b){var c=C[b.dataset.i],on=!shut&&si.value==c[1]&&(!c[2]||wk.value==c[2]);b.style.background=on?c[3]:"transparent";b.style.color=on?"#fff":c[3]});
   /* site dropdown hamesha chhupa; work dropdown sirf jab ek se zyada kaam ho */
   var hide=function(el,h){var d=el.parentElement,x=h?"none":"";if(d.style.display!=x)d.style.display=x};
   hide(si,true);hide(wk,si.value=="Pipeline Work"||wk.options.length<2)}
- function run(){document.querySelectorAll("form").forEach(function(f){
-  var si=f.elements.site,wk=f.elements.work,h=f.querySelector("h2");if(!si||!wk||!h||!/daily dpr/i.test(h.textContent))return;
-  var box=f.querySelector(".dprc");
-  if(!box){box=document.createElement("div");box.className="dprc";box.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0";
-   C.forEach(function(c,i){var b=document.createElement("button");b.type="button";b.dataset.i=i;b.textContent=c[0];b.style.cssText="margin:0;padding:12px 4px;min-height:56px;border-radius:12px;border:2px solid "+c[3]+";font-weight:700;font-size:14px;box-shadow:none";
-    b.onclick=function(){pick(f.elements.site,c[1]);if(c[2])pick(f.elements.work,c[2]);paint(f,box)};box.appendChild(b)});
+ function run(){var seen=false;document.querySelectorAll("form").forEach(function(f){
+  var si=f.elements.site,wk=f.elements.work,h=f.querySelector("h2");if(!si||!wk||!h||!(h.dataset.dpr||/daily dpr/i.test(h.textContent)))return;
+  if(!h.dataset.dpr){h.dataset.dpr=1;h.textContent=h.textContent.replace(/\s*[\u2013-]\s*daily dpr/i,"")}
+  seen=true;var box=f.querySelector(".dprc");
+  if(!box){box=document.createElement("div");box.className="dprc";box.style.cssText="display:flex;flex-wrap:wrap;gap:4px 6px;margin:10px 0";
+   C.forEach(function(c,i){var b=document.createElement("button");b.type="button";b.dataset.i=i;b.textContent=c[0];b.style.cssText="flex:1 1 auto;width:auto;white-space:nowrap;margin:0;padding:8px 6px;min-height:46px;border-radius:12px;border:2px solid "+c[3]+";font-weight:700;font-size:13px;box-shadow:none";
+    b.onclick=function(){if(open===i&&!editing()){open=null;paint(f,box);return}open=i;pick(f.elements.site,c[1]);if(c[2])pick(f.elements.work,c[2]);paint(f,box)};box.appendChild(b);if(i==2){var br=document.createElement("i");br.style.flexBasis="100%";br.style.height="0";box.appendChild(br)}});
    h.after(box);f.addEventListener("change",function(){setTimeout(function(){paint(f,box)},0)})}
-  paint(f,box)})}
+  paint(f,box)});if(!seen)open=null}
  new MutationObserver(run).observe(document.body,{childList:true,subtree:true});run();
 })();
 </script>
