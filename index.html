@@ -2746,13 +2746,13 @@ function host(){let p=db.projects.find(x=>x.gr)||db.projects.find(x=>/guard/i.te
  if(!p){p={id:Date.now()+"g",pco:"Kalpataru",site:"Guard Room",work:"Guard Room Work",name:"Kalpataru - Guard Room"};db.projects.push(p)}p.gr=p.gr||[];return p}
 const N=["Foundation","RCC + Slab","Brickwork + Plaster","Flooring + Paint","Doors + Electric + Plumbing","Final work"];
 function workForm(box,L){if(!L.length)return;const w=el("div",null,"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px");
- const add=(t,c,full)=>{const d=el("div",null,"min-width:0"+(full?";grid-column:1/-1":""));c.style.cssText="width:100%;box-sizing:border-box;margin:0;min-height:44px";d.append(el("label",t),c);w.append(d);return c};
+ const add=(t,c,full)=>{const d=el("div",null,"min-width:0"+(full?";grid-column:1/-1":""));c.style.cssText="width:100%;box-sizing:border-box;margin:0;min-height:44px";c.style.setProperty("height","48px","important");d.append(el("label",t),c);w.append(d);return c};
  const dt=add("Date",el("input"));dt.type="date";dt.value=today();
  const v=add("Village",el("select"));L.forEach(g=>v.append(new Option(g.name,g.id)));
  const k=add("Work",el("select"));k.append(new Option("Select work",""),...N.map(n=>new Option(n,n)));
  const q=add("Done (%)",el("input"));q.type="number";q.min=1;q.max=100;q.inputMode="numeric";q.placeholder="50";
  const t=add("Note",el("input"),true);t.type="text";t.placeholder="2 column bhar diye";
- const b=el("button","Save Work","grid-column:1/-1;margin:0");b.type="button";b.className="btn";w.append(b);
+ const b=el("button","Save Work","grid-column:1/-1;margin:0");b.type="button";b.className="btn";w.append(b);b.style.setProperty("background","#4338ca","important");b.style.setProperty("color","#fff","important");
  b.onclick=()=>{const g=L.find(x=>String(x.id)===v.value),p=+q.value;if(!dt.value||!k.value||!(p>0&&p<=100)){alert("Date, Work aur Done % (1-100) bharo");return}
   g.logs=[...(g.logs||[]),{id:Date.now(),date:dt.value,work:k.value,pct:p,note:t.value.trim()}];const i=N.indexOf(k.value);if(p===100&&!g.done.includes(i))g.done=[...g.done,i];save();draw(box)};
  if(adm())box.append(w);
@@ -2760,7 +2760,7 @@ function workForm(box,L){if(!L.length)return;const w=el("div",null,"display:grid
   r.append(el("span",[dmy(day(x.date)),g.name,x.work+" "+x.pct+"%",x.note].filter(Boolean).join(" • ")));
   if(adm()){const d=el("button","✕","width:auto;flex:none;margin:0;padding:4px 10px");d.type="button";d.className="x";d.onclick=()=>{if(!confirm("Delete this work entry?"))return;g.logs=g.logs.filter(y=>y.id!==x.id);save();draw(box)};r.append(d)}box.append(r)})}
 function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t+S[i][0],0),add=a=>a.reduce((t,x)=>t+x.amt,0);
- box.append(el("h2","Guard Room Work Entry"));workForm(box,L);loose(box);
+ box.append(el("h2","Guard Room\u00a0Work Entry"));workForm(box,L);loose(box);
  L.forEach(g=>{const pct=pc(g),got=T*pct/100,D1=of(g),O=mine(g),KL=add(O.filter(x=>x.lab));
   const C=sum(D1,"Material")+add(O.filter(x=>!x.lab))+Math.max(sum(D1,"Labour"),KL),p=got-C;
   const n=g.start?Math.floor(day(today())-day(g.start))+1:0,late=pct<100&&n>D,slow=pct<Math.floor(Math.max(0,Math.min(n,D))/D*100);
@@ -2779,6 +2779,10 @@ function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t
   const E=[...O.map(x=>[x.date,x.txt,x.amt,x.src]),...D1.map(r=>[r.date,r.rows.map(o=>o.item||o.gk).join(", "),sum([r]),"DPR"])].sort((a,b)=>(b[0]||"").localeCompare(a[0]||""));
   const m=el("details",null,"margin-top:4px");m.append(el("summary","Expenses ("+E.length+")","cursor:pointer;font-weight:700;padding:8px 0"));
   E.forEach(x=>{const r=el("div",null,"display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--bd)");r.append(el("span",dmy(day(x[0]))+" • "+x[1]+" ("+x[3]+")"),el("b",rs(x[2])));m.append(r)});d.append(m);
+  /* Spent box = Expenses: tap karne par list */
+  {const c=k.children[1];c.firstChild.textContent="Expenses ▾";c.setAttribute("role","button");c.tabIndex=0;c.style.cursor="pointer";m.firstChild.style.display="none";
+   if(!E.length)m.append(el("div","Abhi koi expense nahi hai","font-size:13px;padding:6px 0"));m.style.margin="0 0 10px";k.after(m);
+   c.onclick=()=>{m.open=!m.open;c.firstChild.textContent="Expenses "+(m.open?"▴":"▾")}}
   const t=el("details");t.append(el("summary","Start date / Delete","cursor:pointer;font-weight:700;padding:8px 0"));
   const inp=el("input");inp.type="date";inp.value=g.start||"";inp.disabled=!adm();inp.onchange=()=>{g.start=inp.value;save();draw(box)};t.append(inp);
   if(g.start)t.append(el("div","Finish by "+dmy(day(g.start)+D-1),"font-size:13px;margin:6px 0"));
@@ -2839,8 +2843,18 @@ window.addEventListener("popstate",show);
 new MutationObserver(()=>{if(tab!=="dpr")show()}).observe(B,{childList:true,subtree:true})})();
 </script>
 <style>/* Total Amount alag poori line me, upar ke box par na chadhe */
-html body form:has(>.dprc) .pr .grid .sm:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8){grid-column:1/-1!important;order:4!important;position:static!important;height:auto!important;min-height:48px!important;margin:4px 0 0!important;display:flex!important;justify-content:center!important;align-items:center!important;padding:8px!important}
-html body form:has(>.dprc) .pr .grid .sm .tl:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8){position:static!important;margin-right:8px!important}</style>
+html body form:has(>.dprc) .pr .grid .sm:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8){grid-column:auto!important;order:3!important;align-self:stretch!important;position:static!important;height:auto!important;min-height:0!important;margin:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;padding:4px!important}
+html body form:has(>.dprc) .pr .grid .sm .tl:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8){position:static!important;display:block!important;text-align:center!important}</style>
 <style>html body form:has(>.dprc):not(.dprq) .pr .grid .sm:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(#z9){order:9!important}</style>
+<style>/* Total Amount: baaki box jaisa, upar naam aur neeche box */
+html body form:has(>.dprc) .pr .grid .sm:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#y9):not(#y10):not(#y11){position:relative!important;isolation:isolate;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;align-self:end!important;justify-content:flex-end!important;align-items:stretch!important}
+html body form:has(>.dprc) .pr .grid .sm:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#y9):not(#y10):not(#y11)::before{content:""!important;position:absolute;left:0;right:0;bottom:0;height:36px;box-sizing:border-box;border:1px solid var(--bd);border-radius:8px;background:var(--soft,var(--bg));z-index:-1}
+html body form:has(>.dprc) .pr .grid .sm:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#y9):not(#y10):not(#y11) b{display:flex!important;flex-direction:column!important;font-size:14px!important;line-height:36px!important;text-align:center!important;margin:0!important}
+html body form:has(>.dprc) .pr .grid .sm:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#y9):not(#y10):not(#y11) .tl{font-size:11.5px!important;font-weight:600!important;line-height:17px!important;text-align:left!important;margin:0 0 2px!important;color:var(--mut)!important}
+html body form:has(>.dprc) select[name]:not(#y0):not(#y1):not(#y2):not(#y3):not(#y4):not(#y5):not(#y6):not(#y7):not(#y8):not(#y9):not(#y10):not(#y11){height:36px!important;min-height:0!important}</style>
+<style>/* Pipe laying: aakhri line me Qty, Total length, Total Amount teeno */
+html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen]):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-column:span 3!important}
+html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:has(>.sm)>*:not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15),html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:has(>[name=tlen]):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-column:span 2!important;min-width:0}</style>
 </body>
 </html>
