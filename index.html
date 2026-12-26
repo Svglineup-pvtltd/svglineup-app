@@ -2744,7 +2744,7 @@ function loose(box){if(all().length<2)return;const U=other().filter(x=>!all().so
   s.onchange=()=>{const g=all().find(y=>String(y.id)===s.value);if(!g)return;g.links=[...(g.links||[]),x.k];save();draw(box)};box.append(s)})}
 function host(){let p=db.projects.find(x=>x.gr)||db.projects.find(x=>/guard/i.test(x.site||x.name||""));
  if(!p){p={id:Date.now()+"g",pco:"Kalpataru",site:"Guard Room",work:"Guard Room Work",name:"Kalpataru - Guard Room"};db.projects.push(p)}p.gr=p.gr||[];return p}
-const N=["Foundation","RCC + Slab","Brickwork + Plaster","Flooring + Paint","Doors + Electric + Plumbing","Final work"];
+const N=["Foundation","RCC + Slab","Brick Work + Plaster","Flooring + Paint","Doors + Electric + Plumbing","Final work"];
 function workForm(box,L){if(!L.length)return;const w=el("div",null,"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px");
  const add=(t,c,full)=>{const d=el("div",null,"min-width:0"+(full?";grid-column:1/-1":""));c.style.cssText="width:100%;box-sizing:border-box;margin:0;min-height:44px";c.style.setProperty("height","48px","important");d.append(el("label",t),c);w.append(d);return c};
  const dt=add("Date",el("input"));dt.type="date";dt.value=today();
@@ -2772,10 +2772,14 @@ function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t
   sm.append(top,bar,el("div",pct+"% done"+(g.start?" • Day "+Math.max(0,n)+" of "+D:""),"font-size:13px"));d.append(sm);
   const k=el("div",null,"display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0;text-align:center");
   [["Earned",got,"#15803d"],["Spent",C,"#c2410c"],[p<0?"Loss":"Profit",Math.abs(p),p<0?"#c62828":"#15803d"]].forEach(a=>{const c=el("div",null,"border:1px solid var(--bd);border-radius:10px;padding:8px 2px");c.append(el("div",a[0],"font-size:12px"),el("b",rs(a[1]),"font-size:15px;color:"+a[2]));k.append(c)});
-  d.append(k,el("div","Tap the work that is finished","font-size:13px;font-weight:700;margin-bottom:6px"));
-  S.forEach((x,i)=>{const on=g.done.includes(i),b=el("button",null,"display:flex;justify-content:space-between;gap:8px;width:100%;margin:0 0 6px;padding:12px;border-radius:10px;font-weight:700;font-size:14px;text-align:left;box-shadow:none");b.type="button";b.disabled=!adm();
-   b.style.setProperty("background",on?"#15803d":"transparent","important");b.style.setProperty("color",on?"#fff":"var(--tx)","important");b.style.setProperty("border","1px solid "+(on?"#15803d":"var(--bd)"),"important");
-   b.append(el("span",(on?"✓ ":"○ ")+N[i]),el("span",rs(T*x[0]/100)));b.onclick=()=>{if(!confirm(g.name+" – "+N[i]+(on?": finished ka tick hatana hai?":": kaam poora ho gaya? Tick lagayein?")))return;g.done=on?g.done.filter(y=>y!==i):[...g.done,i];save();draw(box)};d.append(b)});
+  d.append(k,el("div",null,"display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;margin-bottom:6px"));d.lastChild.append(el("span","Work Progress"),el("span","Work Done: "+pct+"%","color:#15803d"));
+  S.forEach((x,i)=>{const on=g.done.includes(i),b=el("button",null,"display:flex;justify-content:space-between;gap:8px;width:100%;margin:0 0 5px;padding:9px 11px;min-height:0;border-radius:9px;font-weight:700;font-size:16px;text-align:left;box-shadow:none");b.type="button";b.disabled=!adm();
+   const col=["#b45309","#1d4ed8","#b91c1c","#7e22ce","#0e7490","#be185d"][i];
+   b.style.setProperty("background",on?"#15803d":col+"1f","important");b.style.setProperty("color",on?"#fff":"var(--tx)","important");b.style.setProperty("border","1px solid "+(on?"#15803d":col),"important");b.style.setProperty("border-left","6px solid "+(on?"#15803d":col),"important");
+   {const L1=el("span",N[i],"flex:1;min-width:0;line-height:21px");
+    [["Excavation, Casting, PCC of Footing","Upto Plinth Level and Backfilling"],["RCC upto Lintel Level","RCC upto Slab Level Including Slab"],["Brick Work Parapet Wall","Plastering Work - Internal & External"],["Flooring, Painting Work"],["Fixing Door, MS Grill, Window","Electrification, Sanitary, Plumbing"],["Work at Approved Drawing"]][i]
+     .forEach(t=>L1.append(el("span",t,"display:block;white-space:nowrap;font-size:13.5px;font-weight:500;line-height:1.35;margin-top:2px;opacity:.85")));
+    const ck=el("span",on?"✓":"","flex:none;width:16px;height:16px;margin-top:2px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;border:2px solid "+(on?"#fff":col));b.append(ck,L1,el("span",x[0]+"%","line-height:21px"));b.style.gap="8px";b.style.alignItems="flex-start";b.style.setProperty("height","auto","important");b.style.setProperty("min-height","0","important")}b.onclick=()=>{if(!confirm(g.name+" – "+N[i]+(on?": finished ka tick hatana hai?":": kaam poora ho gaya? Tick lagayein?")))return;g.done=on?g.done.filter(y=>y!==i):[...g.done,i];save();draw(box)};d.append(b)});
   const E=[...O.map(x=>[x.date,x.txt,x.amt,x.src]),...D1.map(r=>[r.date,r.rows.map(o=>o.item||o.gk).join(", "),sum([r]),"DPR"])].sort((a,b)=>(b[0]||"").localeCompare(a[0]||""));
   const m=el("details",null,"margin-top:4px");m.append(el("summary","Expenses ("+E.length+")","cursor:pointer;font-weight:700;padding:8px 0"));
   E.forEach(x=>{const r=el("div",null,"display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--bd)");r.append(el("span",dmy(day(x[0]))+" • "+x[1]+" ("+x[3]+")"),el("b",rs(x[2])));m.append(r)});d.append(m);
