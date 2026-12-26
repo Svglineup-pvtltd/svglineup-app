@@ -2633,15 +2633,16 @@ window.pfPdf=make;
 </script>
 <style>/* PDF Ready box chhota */#gwabox{left:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important;top:auto!important;width:140px!important;padding:6px!important;border-radius:10px!important;display:flex!important;flex-direction:column;gap:4px;text-align:center}#gwabox b{font-size:11px!important;margin:0!important}#gwabox button{margin:0!important;padding:4px!important;min-height:0!important;height:auto!important;width:100%!important;font-size:11px!important;border-radius:8px!important}</style><script>
 (()=>{
-const TYPES=["Attendance","Wages","Salary","Return Statement","Payment Receipt","Other"];
+const TYPES=["Attendance","Wages","Return Statement","Payment Receipt","Salary","Other"];
 const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const opened=new Set();
+let selY="";
 const guess=n=>/receipt|challan|payment/i.test(n)?"Payment Receipt":/return/i.test(n)?"Return Statement":/attend/i.test(n)?"Attendance":/wage/i.test(n)?"Wages":/salary/i.test(n)?"Salary":"";
 const typeOf=x=>x.type==="Attendance"&&/^(Wages|Salary)$/.test(guess(x.name))?guess(x.name):x.type;
 const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;return e};
 const fold=(key,label,css)=>{const d=el("details","",css);d.open=opened.has(key);d.append(el("summary",label,"cursor:pointer;font-weight:700;padding:8px 0"));d.ontoggle=()=>d.open?opened.add(key):opened.delete(key);return d};
-function fileRow(box,x){const row=el("div","","display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)");
- const info=el("div","","flex:1;min-width:0");info.append(el("div",typeOf(x),"font-weight:700;font-size:14px"),el("div",x.name,"font-size:12px;color:var(--mut);overflow-wrap:anywhere"));row.append(info);
+function fileRow(box,x,i){const row=el("div","","display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)");
+ const info=el("div","","flex:1;min-width:0");info.append(el("div",(i+1)+". "+typeOf(x),"font-weight:700;font-size:14px"),el("div",x.name,"font-size:12px;color:var(--mut);overflow-wrap:anywhere"));row.append(info);
  const d=el("button","Download","flex:none;width:auto;margin:0;padding:7px 8px;font-size:12px;color:var(--pri);background:none;border:1px solid var(--pri);border-radius:8px;font-weight:700");
  d.onclick=async()=>{d.textContent="Please wait...";try{const a=el("a");a.href=URL.createObjectURL(await window.pfDocs.get(x));a.download=x.name;document.body.append(a);a.click();a.remove();d.textContent="Download"}catch(e){d.textContent="Failed, retry"}};
  row.append(d);
@@ -2649,12 +2650,19 @@ function fileRow(box,x){const row=el("div","","display:flex;gap:6px;align-items:
  return row}
 async function list(box){const L=box.querySelector(".pfd-list");L.textContent="Loading...";
  try{const all=await window.pfDocs.list();L.textContent="";
- if(!all.length){L.textContent="No files saved yet.";return}
  const tree={};all.forEach(x=>{const [y,m]=x.mon.split("-");((tree[y]=tree[y]||{})[m]=tree[y][m]||[]).push(x)});
- Object.keys(tree).sort().reverse().forEach(y=>{const Y=fold(y,y,"border-top:1px solid var(--bd)");
-  Object.keys(tree[y]).sort().reverse().forEach(m=>{const M=fold(y+"-"+m,MN[m-1]+" ("+tree[y][m].length+")","margin-left:4px");
-   tree[y][m].sort((a,b)=>TYPES.indexOf(typeOf(a))-TYPES.indexOf(typeOf(b))||a.name.localeCompare(b.name)).forEach(x=>M.append(fileRow(box,x)));Y.append(M)});
-  L.append(Y)})}catch(e){L.textContent="Could not load files: "+(e.code||e.message)}}
+ const now=new Date().getFullYear(),years=[...new Set(["2025",String(now),String(now+1),...Object.keys(tree)])].sort();
+ if(!selY)selY=Object.keys(tree).sort().pop()||String(now);
+ const bar=el("div","","display:flex;gap:8px;overflow-x:auto;margin:8px 0"),body=el("div");
+ const show=()=>{body.textContent="";
+  [...bar.children].forEach(b=>{const on=b.textContent===selY;b.style.cssText="flex:1 0 auto;width:auto;margin:0;padding:10px 14px;border-radius:10px;font-weight:800;font-size:16px;border:2px solid var(--pri);"+(on?"background:var(--pri);color:#fff":"background:none;color:var(--pri);opacity:.4")});
+  MN.forEach((name,i)=>{const m=String(i+1).padStart(2,"0"),files=(tree[selY]||{})[m]||[];
+   if(!files.length){body.append(el("div",name,"margin-top:6px;padding:10px;border:1px solid var(--bd);border-radius:10px;font-size:15px;opacity:.4"));return}
+   const M=fold(selY+"-"+m,name+" ("+files.length+")","margin-top:6px;padding:0 10px;border:1px solid var(--pri);border-radius:10px");
+   M.firstChild.style.cssText="cursor:pointer;font-weight:700;font-size:15px;padding:10px 0";
+   files.sort((a,b)=>TYPES.indexOf(typeOf(a))-TYPES.indexOf(typeOf(b))||a.name.localeCompare(b.name)).forEach((x,j)=>M.append(fileRow(box,x,j)));body.append(M)})};
+ years.forEach(y=>{const b=el("button",y);b.type="button";b.onclick=()=>{selY=y;show()};bar.append(b)});
+ L.append(bar,body);show()}catch(e){L.textContent="Could not load files: "+(e.code||e.message)}}
 function mount(){const old=document.querySelector(".pfd-box");
  const tab=document.querySelector('[data-paf="p"].on');
  if(!tab||!window.pfDocs){if(old)old.remove();return}
@@ -2667,7 +2675,7 @@ function mount(){const old=document.querySelector(".pfd-box");
   
   const inp=el("input");inp.type="file";inp.accept="application/pdf,image/*";inp.multiple=true;inp.style.margin="8px 0";
   const msg=el("div","","font-size:13px");
-  inp.onchange=async()=>{const m=when.value;if(!m){msg.textContent="Select a month first.";inp.value="";return}msg.textContent="Uploading...";try{for(const f of inp.files)await window.pfDocs.add(m,guess(f.name)||"Other",f);msg.textContent="File saved for everyone.";opened.add(m.slice(0,4));opened.add(m);inp.value=""}catch(e){msg.textContent="Could not save: "+(e.code||e.message)}list(box)};
+  inp.onchange=async()=>{const m=when.value;if(!m){msg.textContent="Select a month first.";inp.value="";return}msg.textContent="Uploading...";try{for(const f of inp.files)await window.pfDocs.add(m,guess(f.name)||"Other",f);msg.textContent="";selY=m.slice(0,4);opened.add(m);inp.value=""}catch(e){msg.textContent="Could not save: "+(e.code||e.message)}list(box)};
   inp.style.display="none";
   when.style.cssText="width:100%;height:48px;box-sizing:border-box;margin:0";
   const pick=el("button","Choose files","width:100%;height:48px;box-sizing:border-box;margin:0;border:1px solid var(--pri);border-radius:8px;background:none;color:var(--pri);font-weight:700");pick.type="button";pick.onclick=()=>inp.click();
