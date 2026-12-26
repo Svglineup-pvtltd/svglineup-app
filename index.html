@@ -2675,8 +2675,8 @@ const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textCont
 const fold=(key,label,css)=>{const d=el("details","",css);d.open=opened.has(key);d.append(el("summary",label,"cursor:pointer;font-weight:700;padding:8px 0"));d.ontoggle=()=>d.open?opened.add(key):opened.delete(key);return d};
 async function viewFile(x){
  const o=el("div","","position:fixed;inset:0;z-index:99999;background:#222;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)");
- const c=el("button","\u2715 Close","flex:none;margin:8px;padding:10px;border:0;border-radius:8px;background:#fff;color:#111;font-weight:700"),b=el("div","Loading...","flex:1;overflow:auto;color:#fff;text-align:center");
- let url="";c.onclick=()=>{o.remove();if(url)URL.revokeObjectURL(url)};o.append(c,b);document.body.append(o);
+ const c=el("button","\u2715 Close","flex:none;margin:8px 8px 16px;padding:12px;border:0;border-radius:8px;background:#fff;color:#111;font-weight:700"),b=el("div","Loading...","flex:1;overflow:auto;color:#fff;text-align:center");
+ let url="";c.onclick=()=>{o.remove();if(url)URL.revokeObjectURL(url)};o.append(b,c);document.body.append(o);
  try{const f=await window.pfDocs.get(x);
   if(f.type.startsWith("image/")){url=URL.createObjectURL(f);const im=el("img","","max-width:100%");im.src=url;b.textContent="";b.append(im);return}
   const base="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
