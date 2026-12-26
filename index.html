@@ -2745,7 +2745,7 @@ function loose(box){if(all().length<2)return;const U=other().filter(x=>!all().so
 function host(){let p=db.projects.find(x=>x.gr)||db.projects.find(x=>/guard/i.test(x.site||x.name||""));
  if(!p){p={id:Date.now()+"g",pco:"Kalpataru",site:"Guard Room",work:"Guard Room Work",name:"Kalpataru - Guard Room"};db.projects.push(p)}p.gr=p.gr||[];return p}
 const N=["Foundation","RCC + Slab","Brick Work + Plaster","Flooring + Paint","Doors + Electric + Plumbing","Final work"];
-function workForm(box,L){if(!L.length)return;const w=el("div",null,"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px");
+function workForm(box,L,sec){if(!L.length)return;const w=el("div",null,"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px");
  const add=(t,c,full)=>{const d=el("div",null,"min-width:0"+(full?";grid-column:1/-1":""));c.style.cssText="width:100%;box-sizing:border-box;margin:0;min-height:44px";c.style.setProperty("height","48px","important");d.append(el("label",t),c);w.append(d);return c};
  const dt=add("Date",el("input"));dt.type="date";dt.value=today();
  const v=add("Village",el("select"));L.forEach(g=>v.append(new Option(g.name,g.id)));
@@ -2755,12 +2755,12 @@ function workForm(box,L){if(!L.length)return;const w=el("div",null,"display:grid
  const b=el("button","Save Work","grid-column:1/-1;margin:0");b.type="button";b.className="btn";w.append(b);b.style.setProperty("background","#4338ca","important");b.style.setProperty("color","#fff","important");
  b.onclick=()=>{const g=L.find(x=>String(x.id)===v.value),p=+q.value;if(!dt.value||!k.value||!(p>0&&p<=100)){alert("Date, Work aur Done % (1-100) bharo");return}
   g.logs=[...(g.logs||[]),{id:Date.now(),date:dt.value,work:k.value,pct:p,note:t.value.trim()}];const i=N.indexOf(k.value);if(p===100&&!g.done.includes(i))g.done=[...g.done,i];save();draw(box)};
- if(adm())box.append(w);
+ if(adm())sec.append(w);
  L.flatMap(g=>(g.logs||[]).map(x=>({g,x}))).sort((a,b)=>b.x.date.localeCompare(a.x.date)||b.x.id-a.x.id).forEach(({g,x})=>{const r=el("div",null,"display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd);font-size:13px;margin-bottom:4px");
   r.append(el("span",[dmy(day(x.date)),g.name,x.work+" "+x.pct+"%",x.note].filter(Boolean).join(" • ")));
-  if(adm()){const d=el("button","✕","width:auto;flex:none;margin:0;padding:4px 10px");d.type="button";d.className="x";d.onclick=()=>{if(!confirm("Delete this work entry?"))return;g.logs=g.logs.filter(y=>y.id!==x.id);save();draw(box)};r.append(d)}box.append(r)})}
+  if(adm()){const d=el("button","✕","width:auto;flex:none;margin:0;padding:4px 10px");d.type="button";d.className="x";d.onclick=()=>{if(!confirm("Delete this work entry?"))return;g.logs=g.logs.filter(y=>y.id!==x.id);save();draw(box)};r.append(d)}sec.append(r)})}
 function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t+S[i][0],0),add=a=>a.reduce((t,x)=>t+x.amt,0);
- box.append(el("h2","Guard Room\u00a0Work Entry"));workForm(box,L);loose(box);
+ const sec=el("details"),sh=el("summary",null,"cursor:pointer;list-style:none;display:flex;justify-content:flex-start;align-items:center;gap:10px;min-height:40px"),sa=el("b",window.grwOpen?"▲":"▼");sec.open=!!window.grwOpen;sh.append(el("h2","Guard Room\u00a0Work Entry","margin:0"),sa);sec.ontoggle=()=>{window.grwOpen=sec.open;sa.textContent=sec.open?"▲":"▼"};sa.style.cssText="flex:none;width:30px;height:30px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;color:#ea580c;border:2px solid #ea580c;font-size:17px";sec.append(sh);box.append(sec);workForm(box,L,sec);loose(box);
  L.forEach(g=>{const pct=pc(g),got=T*pct/100,D1=of(g),O=mine(g),KL=add(O.filter(x=>x.lab));
   const C=sum(D1,"Material")+add(O.filter(x=>!x.lab))+Math.max(sum(D1,"Labour"),KL),p=got-C;
   const n=g.start?Math.floor(day(today())-day(g.start))+1:0,late=pct<100&&n>D,slow=pct<Math.floor(Math.max(0,Math.min(n,D))/D*100);
@@ -2860,5 +2860,16 @@ html body form:has(>.dprc) select[name]:not(#y0):not(#y1):not(#y2):not(#y3):not(
 html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen]):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-template-columns:repeat(6,minmax(0,1fr))!important}
 html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-column:span 3!important}
 html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:has(>.sm)>*:not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15),html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:has(>[name=tlen]):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-column:span 2!important;min-width:0}</style>
+<style id="ddcss">summary{list-style:none!important}summary::-webkit-details-marker{display:none!important}summary::marker{content:""!important}details>summary::before,details>summary::after{content:none!important}.dd-hide{display:none!important}dd-w{display:inline}dd-a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;box-sizing:border-box;margin-left:10px;border-radius:50%;background:#fff;border:2px solid #ea580c;color:#ea580c;font:700 17px/1 sans-serif;letter-spacing:0;vertical-align:middle;flex:none}dd-a::before{content:"▼"}details[open]>summary dd-a,dd-a.up{}details[open]>summary dd-a::before,dd-a.up::before{content:"▲"}[role="button"] dd-a{width:20px;height:20px;font-size:10px;margin-left:4px}@media print{dd-a{display:none}}</style>
+<script id="ddjs">
+(()=>{const G=/\s*[▼▲▾▴▸▶]\s*/g,has=/[▼▲▾▴▸▶]/,word=/[\p{L}\p{N}]/u;
+const texts=e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);return a};
+function strip(e){texts(e).forEach(t=>{if(!has.test(t.data))return;const p=t.parentElement,v=t.data.replace(G," ").trim();if(!v&&p!==e&&!p.textContent.replace(G,"").trim())p.classList.add("dd-hide");else t.data=v})}
+function badge(e,up){const t=texts(e).find(x=>word.test(x.data)&&!x.parentElement.closest(".dd-hide,style,script")),a=document.createElement("dd-a");a.setAttribute("aria-hidden","true");if(up)a.className="up";
+ if(!t){e.append(a);return}const w=document.createElement("dd-w");t.before(w);w.append(t,a)}
+function run(){document.querySelectorAll("details>summary").forEach(s=>{strip(s);if(!s.querySelector("dd-a")&&getComputedStyle(s.parentElement).display!=="none"&&s.style.display!=="none")badge(s)});
+ document.querySelectorAll('[role="button"]').forEach(b=>{const f=b.firstElementChild;if(!f||!has.test(f.textContent))return;const up=/[▲▴]/.test(f.textContent);f.textContent=f.textContent.replace(G," ").trim();badge(f,up)})}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true,characterData:true});run()})();
+</script>
 </body>
 </html>
