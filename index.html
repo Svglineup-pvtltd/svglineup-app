@@ -2598,11 +2598,12 @@ if(on)r.classList.add("sm-sel")});
 (function(){
 function lib(u){return new Promise(function(ok,no){var x=document.createElement("script");x.src=u;x.onload=ok;x.onerror=function(){x.remove();no(new Error("net"))};document.head.appendChild(x)})}
 function tables(f){var a=pfaF,s=pfsF;pfaF=f;pfsF="d";try{return new DOMParser().parseFromString(pfaTab(),"text/html").querySelectorAll("table.xvi")}finally{pfaF=a;pfsF=s}}
-async function make(){
+async function make(only){
+ var F=only||pfaF,M=mon;
  if(!window.jspdf)await lib("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
  if(!window.jspdf.jsPDF.API.autoTable)await lib("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
  var P=new jspdf.jsPDF({orientation:"p",unit:"pt",format:"letter"});
- [pfaF].forEach(function(f,n){
+ [F].forEach(function(f,n){
   var T=tables(f);if(!T.length)throw new Error("empty");if(n)P.addPage();
   T.forEach(function(t,i){
    var o={html:t,theme:"grid",includeHiddenHtml:true,startY:i?P.lastAutoTable.finalY+14:54,margin:{left:42,right:42,top:36},
@@ -2616,7 +2617,7 @@ async function make(){
    if(f=="a"){var c={0:{cellWidth:16},1:{cellWidth:66}},dn=t.rows[6].cells.length-5;for(var k=0;k<dn;k++)c[k+2]={cellWidth:11.5};o.columnStyles=c}
    if(f=="s"&&i)o.tableWidth=280;
    P.autoTable(o)})});
- var q=mon.split("-");return new File([P.output("blob")],"EPF_"+{a:"Attendance",w:"Wages",s:"Salary"}[pfaF]+"_"+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][q[1]-1]+q[0].slice(2)+".pdf",{type:"application/pdf"})
+ var q=M.split("-");return new File([P.output("blob")],"EPF_"+{a:"Attendance",w:"Wages",s:"Salary"}[F]+"_"+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][q[1]-1]+q[0].slice(2)+".pdf",{type:"application/pdf"})
 }
 function add(){
  var v=document.getElementById("view");if(!v||!v.querySelector("table.xvi")||v.querySelector("#pf3"))return;
@@ -2625,7 +2626,22 @@ function add(){
    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]})}
    else{var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
   }catch(e){if(e.name!="AbortError")alert(e.message=="empty"?"Pehle PF employee add karein.":"PDF nahi bana. Internet check karke dobara try karein.")}b.disabled=false};
- v.prepend(b)
+ v.prepend(b);
+ if(!(window.isAdmin&&window.isAdmin()&&window.pfDocs))return;
+ var s=document.createElement("button");s.type="button";s.className="btn noprint";s.style.cssText="width:100%;margin:0 0 10px";
+ var label="\uD83D\uDCBE Teeno PDF PF Documents mein save karo";s.textContent=label;
+ s.onclick=async function(){s.disabled=true;var m=mon,done=[];
+  try{var old=(await window.pfDocs.list()).filter(function(x){return x.mon==m});
+   var K=[["a","Attendance"],["w","Wages"],["s","Salary"]];
+   for(var i=0;i<K.length;i++){if(mon!=m)throw new Error("Month badal gaya, dobara dabayein");
+    s.textContent=K[i][1]+" save ho raha hai...";var f=await make(K[i][0]);
+    await window.pfDocs.add(m,K[i][1],f);
+    var dup=old.filter(function(x){return x.name==f.name});for(var j=0;j<dup.length;j++)await window.pfDocs.del(dup[j]);
+    done.push(K[i][1])}
+   s.textContent="\u2713 Teeno save ho gaye"}
+  catch(e){s.textContent=label;alert((done.length?done.join(", ")+" save hua. ":"")+"Baaki save nahi hua: "+(e.message=="empty"?"Pehle PF employee add karein.":e.message))}
+  s.disabled=false};
+ b.before(s)
 }
 window.pfPdf=make;
 
@@ -2660,7 +2676,7 @@ function fileRow(box,x,i){const row=el("div","","display:flex;gap:6px;align-item
  const w=el("button","View",d.style.cssText);w.type="button";w.onclick=()=>viewFile(x);
  [[w,"#2563eb"],[d,"#15803d"]].forEach(p=>{p[0].style.setProperty("color",p[1],"important");p[0].style.setProperty("border","1px solid "+p[1],"important")});
  row.append(w,d);
- if(window.isAdmin&&window.isAdmin()){const h=el("button","\U0001F5D1\uFE0F","flex:none;width:auto;margin:0;padding:7px 8px;font-size:12px;color:var(--bad);background:none;border:1px solid var(--bad);border-radius:8px;font-weight:700");h.title="Delete";h.setAttribute("aria-label","Delete");h.onclick=async()=>{if(h.dataset.y!=="1"){h.dataset.y="1";h.textContent="Confirm delete?";return}try{await window.pfDocs.del(x);list(box)}catch(e){h.textContent="Delete failed"}};row.append(h)}
+ if(window.isAdmin&&window.isAdmin()){const h=el("button","🗑️","flex:none;width:auto;margin:0;padding:7px 8px;font-size:12px;color:var(--bad);background:none;border:1px solid var(--bad);border-radius:8px;font-weight:700");h.title="Delete";h.setAttribute("aria-label","Delete");h.onclick=async()=>{if(h.dataset.y!=="1"){h.dataset.y="1";h.textContent="Confirm delete?";return}try{await window.pfDocs.del(x);list(box)}catch(e){h.textContent="Delete failed"}};row.append(h)}
  return row}
 async function list(box){const L=box.querySelector(".pfd-list");L.textContent="Loading...";
  try{const all=await window.pfDocs.list();L.textContent="";
@@ -2670,11 +2686,14 @@ async function list(box){const L=box.querySelector(".pfd-list");L.textContent="L
  const bar=el("div","","display:flex;gap:8px;overflow-x:auto;margin:8px 0"),body=el("div");
  const show=()=>{body.textContent="";
   [...bar.children].forEach(b=>{const on=b.textContent===selY;b.style.cssText="flex:1 0 auto;width:auto;margin:0;padding:10px 14px;border-radius:10px;font-weight:800;font-size:16px;opacity:"+(on?1:.5);const st=(k,v)=>b.style.setProperty(k,v,"important");st("border","2px solid #c2410c");st("background",on?"#c2410c":"transparent");st("color",on?"#fff":"#c2410c")});
-  const g=el("div","","display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px"),det=el("div");body.append(g,det);
+  const g=el("div","","display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,auto);grid-auto-flow:column;gap:6px"),det=el("div");body.append(g,det);
   MN.forEach((name,i)=>{const m=String(i+1).padStart(2,"0"),key=selY+"-"+m,files=(tree[selY]||{})[m]||[],on=selM===key,other=selM.startsWith(selY+"-")&&!on;
-   const t=el("button",name+(files.length?" ("+files.length+")":""));t.type="button";
+   const t=el("button",name);t.type="button";
    t.style.cssText="width:100%;margin:0;opacity:"+(other?.35:on||files.length?1:.55);
-   [["min-height","0"],["height","40px"],["padding","0 6px"],["border-radius","10px"],["font-size","14px"],["font-weight","700"],["border","1px solid "+(on||files.length?"var(--pri)":"var(--bd)")],["background",on?"var(--pri)":"transparent"],["color",on?"#fff":"var(--tx)"]].forEach(p=>t.style.setProperty(p[0],p[1],"important"));
+   [["min-height","0"],["height","40px"],["padding","0 2px"],["border-radius","10px"],["font-size","13px"],["font-weight","700"],["border","1px solid "+(on||files.length?"var(--pri)":"var(--bd)")],["background",on?"var(--pri)":"transparent"],["color",on?"#fff":"var(--tx)"]].forEach(p=>t.style.setProperty(p[0],p[1],"important"));
+   const n=files.length;
+   t.style.setProperty("height","44px","important");t.style.setProperty("line-height","1.25","important");
+   if(n){const q=el("div","\u25CF".repeat(Math.min(n,5))+"\u25CB".repeat(Math.max(5-n,0)),"font-size:10px;letter-spacing:2px");q.style.setProperty("color",on?"#fff":n>=5?"#15803d":"#c2410c","important");t.append(q)}
    t.onclick=()=>{selM=on?"":key;show()};g.append(t);
    if(!on)return;
    const M=el("div","","margin-top:8px;padding:0 10px;border:1px solid var(--pri);border-radius:10px");
