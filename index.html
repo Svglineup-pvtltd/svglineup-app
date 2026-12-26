@@ -2765,9 +2765,9 @@ function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t
   const C=sum(D1,"Material")+add(O.filter(x=>!x.lab))+Math.max(sum(D1,"Labour"),KL),p=got-C;
   const n=g.start?Math.floor(day(today())-day(g.start))+1:0,late=pct<100&&n>D,slow=pct<Math.floor(Math.max(0,Math.min(n,D))/D*100);
   const st=pct>=100?["Complete","#15803d"]:late?["Late "+(n-D)+" days","#c62828"]:slow?["Behind","#c2410c"]:["On track","#15803d"];
-  const d=el("details",null,"border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px");d.open=open.has(g.id)||L.length===1&&!open.has("x"+g.id);d.ontoggle=()=>{d.open?(open.add(g.id),open.delete("x"+g.id)):(open.delete(g.id),open.add("x"+g.id))};
+  const d=el("details",null,"border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px");d.open=open.has(g.id);d.ontoggle=()=>{arr.textContent=d.open?"▲":"▼";d.open?(open.add(g.id),open.delete("x"+g.id)):(open.delete(g.id),open.add("x"+g.id))};
   const sm=el("summary",null,"cursor:pointer;list-style:none"),top=el("div",null,"display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:17px");
-  top.append(el("span",g.name),el("span",st[0],"font-size:13px;color:"+st[1]));
+  const arr=el("span",d.open?"▲":"▼","font-size:14px;margin-left:8px"),rt=el("span",st[0],"font-size:13px;color:"+st[1]);rt.append(arr);arr.style.color="var(--tx)";top.append(el("span",g.name),rt);
   const bar=el("div",null,"height:10px;border-radius:9px;background:var(--bd);margin:8px 0 4px;overflow:hidden");bar.append(el("div",null,"height:100%;width:"+pct+"%;background:"+st[1]));
   sm.append(top,bar,el("div",pct+"% done"+(g.start?" • Day "+Math.max(0,n)+" of "+D:""),"font-size:13px"));d.append(sm);
   const k=el("div",null,"display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0;text-align:center");
