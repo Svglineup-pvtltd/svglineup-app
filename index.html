@@ -2785,7 +2785,7 @@ function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t
   E.forEach(x=>{const r=el("div",null,"display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--bd)");r.append(el("span",dmy(day(x[0]))+" • "+x[1]+" ("+x[3]+")"),el("b",rs(x[2])));m.append(r)});d.append(m);
   /* Spent box = Expenses: tap karne par list */
   {const c=k.children[1];c.firstChild.textContent="Expenses ▾";c.setAttribute("role","button");c.tabIndex=0;c.style.cursor="pointer";m.firstChild.style.display="none";
-   if(!E.length)m.append(el("div","Abhi koi expense nahi hai","font-size:13px;padding:6px 0"));m.style.margin="0 0 10px";k.after(m);
+   if(!E.length)m.append(el("div","No expenses yet","font-size:13px;padding:6px 0"));m.style.margin="0 0 10px";k.after(m);
    c.onclick=()=>{m.open=!m.open;c.firstChild.textContent="Expenses "+(m.open?"▴":"▾")}}
   const t=el("details");t.append(el("summary","Start date / Delete","cursor:pointer;font-weight:700;padding:8px 0"));
   const inp=el("input");inp.type="date";inp.value=g.start||"";inp.disabled=!adm();inp.onchange=()=>{g.start=inp.value;save();draw(box)};t.append(inp);
@@ -2860,7 +2860,7 @@ html body form:has(>.dprc) select[name]:not(#y0):not(#y1):not(#y2):not(#y3):not(
 html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen]):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-template-columns:repeat(6,minmax(0,1fr))!important}
 html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-column:span 3!important}
 html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:has(>.sm)>*:not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15),html body form:has(>.dprc):not(.dprq) .pr .grid:has(>div[style*="none"]>[name=wlen])>div:has(>[name=tlen]):not(#p0):not(#p1):not(#p2):not(#p3):not(#p4):not(#p5):not(#p6):not(#p7):not(#p8):not(#p9):not(#p10):not(#p11):not(#p12):not(#p13):not(#p14):not(#p15){grid-column:span 2!important;min-width:0}</style>
-<style id="ddcss">summary{list-style:none!important}summary::-webkit-details-marker{display:none!important}summary::marker{content:""!important}details>summary::before,details>summary::after{content:none!important}.dd-hide{display:none!important}dd-w{display:inline}dd-a{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;box-sizing:border-box;margin-left:10px;border-radius:50%;background:#fff;border:2px solid #ea580c;color:#ea580c;font:700 17px/1 sans-serif;letter-spacing:0;vertical-align:middle;flex:none}dd-a::before{content:"▼"}details[open]>summary dd-a,dd-a.up{}details[open]>summary dd-a::before,dd-a.up::before{content:"▲"}[role="button"] dd-a{width:20px;height:20px;font-size:10px;margin-left:4px}@media print{dd-a{display:none}}</style>
+<style id="ddcss">summary{list-style:none!important}summary::-webkit-details-marker{display:none!important}summary::marker{content:""!important}details>summary::before,details>summary::after{content:none!important}.dd-hide{display:none!important}dd-w{display:inline}dd-a{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;box-sizing:border-box;margin-left:7px;border-radius:50%;background:#fff;border:1.5px solid #ea580c;color:#ea580c;font:700 9px/1 sans-serif;letter-spacing:0;vertical-align:middle;flex:none}dd-a::before{content:"▼"}details[open]>summary dd-a,dd-a.up{}details[open]>summary dd-a::before,dd-a.up::before{content:"▲"}[role="button"] dd-a{width:15px;height:15px;font-size:7px;margin-left:4px}@media print{dd-a{display:none}}</style>
 <script id="ddjs">
 (()=>{const G=/\s*[▼▲▾▴▸▶]\s*/g,has=/[▼▲▾▴▸▶]/,word=/[\p{L}\p{N}]/u;
 const texts=e=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),a=[];while(w.nextNode())a.push(w.currentNode);return a};
@@ -2870,6 +2870,26 @@ function badge(e,up){const t=texts(e).find(x=>word.test(x.data)&&!x.parentElemen
 function run(){document.querySelectorAll("details>summary").forEach(s=>{strip(s);if(!s.querySelector("dd-a")&&getComputedStyle(s.parentElement).display!=="none"&&s.style.display!=="none")badge(s)});
  document.querySelectorAll('[role="button"]').forEach(b=>{const f=b.firstElementChild;if(!f||!has.test(f.textContent))return;const up=/[▲▴]/.test(f.textContent);f.textContent=f.textContent.replace(G," ").trim();badge(f,up)})}
 new MutationObserver(run).observe(document.body,{childList:true,subtree:true,characterData:true});run()})();
+</script>
+<script id="eljs">
+(()=>{const W=["Pipeline laying","Commissioning","Gap Closing","Guard Room","HSC","Civil"];
+const siteOf=r=>{const p=db.projects.find(x=>x.id==r.project),v=siteNorm(r.site||(p?projPart(p,"site"):""));return v=="Guard Room"?v:v=="HSC Work"?"HSC":v=="Civil Work"?"Civil":W.slice(0,3).includes(r.work)?r.work:W[0]};
+const dmy=d=>String(d||"").split("-").reverse().join("-");
+function rows(w){const L=db.dpr.filter(r=>siteOf(r)==w).map(r=>{const [a,b]=line("dpr",r);return{d:r.date,h:`<b>${a}</b><br><small>${b}</small>`,n:dprTot(r)}});
+ if(w=="Commissioning")(db.comm||[]).forEach(r=>L.push({d:r.start,h:`<b>${esc(dmy(r.start))} – ${esc(r.village)}</b><br><small>${cmPct(r)}% done</small>`,n:+r.amount||0}));
+ if(w=="Guard Room"){db.projects.flatMap(p=>p.gr||[]).forEach(g=>(g.logs||[]).forEach(x=>L.push({d:x.date,h:`<b>${esc(dmy(x.date))} – ${esc(g.name)}</b><br><small>${esc(x.work)} ${+x.pct}%${x.note?" • "+esc(x.note):""}</small>`})));
+  (db.pur||[]).filter(r=>r.site==w).forEach(r=>L.push({d:r.date,h:`<b>${esc(dmy(r.date))} – ${esc(r.item)}</b><br><small>Purchase${r.sub?" • "+esc(r.sub):""}</small>`,n:+r.amount||0}))}
+ return L.sort((a,b)=>String(b.d||"").localeCompare(String(a.d||"")))}
+function target(){if(tab!="dpr")return;const c=document.querySelector("[data-cmgo]");if(c){const card=c.closest(".card");return card&&{w:"Commissioning",box:card.parentElement}}
+ const on=document.querySelector(".dprc button[data-on]");if(!on)return;const w=W[on.dataset.i];return{w,box:w=="Guard Room"?document.querySelector(".grp-box"):on.closest("form")}}
+function run(){const t=target(),all=[...document.querySelectorAll(".elist")];if(!t||!t.box){all.forEach(x=>x.remove());return}
+ const L=rows(t.w),h=`<summary style="cursor:pointer;font-weight:700;font-size:15px;min-height:44px;display:flex;align-items:center">Entry List (${L.length})</summary>`+(L.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--bd);font-size:13px"><div style="min-width:0">${x.h}</div>${x.n==null?"":`<b style="white-space:nowrap">${inr(Math.round(x.n))}</b>`}</div>`).join("")||'<div class="empty">No entries yet</div>');
+ let d=all.find(x=>x.parentElement==t.box);all.forEach(x=>{if(x!=d)x.remove()});
+ if(!d){d=document.createElement("details");d.className="elist noprint";d.style.cssText="grid-column:1/-1;margin-top:12px;border-top:1px solid var(--bd);padding-top:4px";d.ontoggle=()=>{window.elOpen=d.open};d.open=!!window.elOpen}
+ if(t.w=="Commissioning")d.classList.add("card");
+ if(t.box.lastElementChild!=d)t.box.append(d);
+ if(d._h!=h){d._h=h;d.innerHTML=h}}
+new MutationObserver(run).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-on"]});run()})();
 </script>
 </body>
 </html>
