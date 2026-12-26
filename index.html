@@ -1175,7 +1175,11 @@ if(typeof document!="undefined")document.addEventListener("click",ev=>{const b=e
  const bad=d.filter(m=>!m.uan||!m.v[0]).map(m=>m.n+(!m.uan?" – UAN":"")+(!m.v[0]?" – Gross wages":""));
  if(bad.length){alert("Pehle ye bharo:\n"+bad.join("\n"));return}
  const[y,mo]=mon.split("-"),m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][mo-1],yy=y.slice(2),t=b.dataset.ecr=="txt";
- const blob=t?new Blob([pfEcrText(d)],{type:"text/plain"}):pfXlsx(d,m+"-"+yy),name="EPF_ECR_"+m+yy+(t?".txt":".xlsx"),dl=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};if(t){const file=new File([blob],name,{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(e=>{if(e.name!="AbortError")dl()});return}}dl()});
+ const blob=t?new Blob([pfEcrText(d)],{type:"text/plain"}):pfXlsx(d,m+"-"+yy),name="EPF_ECR_"+m+yy+(t?".txt":".xlsx"),dl=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};if(t){const o=document.createElement("div");o.className="noprint";o.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px";
+o.innerHTML='<div style="background:#fff;color:#000;border-radius:12px;padding:10px;width:100%;max-width:520px"><b>'+name+'</b><div style="font-size:12px;margin:4px 0">Kram: UAN, Name, Gross, EPF wages, EPS wages, EDLI wages, EPF, EPS, EPF-EPS diff, NCP days, Refund</div><textarea wrap="off" spellcheck="false" style="width:100%;height:45vh;box-sizing:border-box;font:13px monospace;white-space:pre;color:#000;background:#fff"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn" style="flex:1">Share</button><button type="button" class="btn g" style="flex:1">Close</button></div></div>';
+const ta=o.querySelector("textarea"),k=o.querySelectorAll("button");ta.value=pfEcrText(d);document.body.appendChild(o);k[1].onclick=()=>o.remove();
+k[0].onclick=()=>{const file=new File([ta.value.replace(/\r?\n/g,"\r\n")],name,{type:"text/plain"}),save=()=>{const l=document.createElement("a");l.href=URL.createObjectURL(file);l.download=name;document.body.appendChild(l);l.click();l.remove();o.remove()};
+if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).then(()=>o.remove()).catch(e=>{if(e.name!="AbortError")save()});else save()};return}dl()});
 function pfaTab(){if(pfaF=="p"){const _p=pfjTab().split("<!--ADVSPLIT-->");return PFTG()+_p[1]+_p[2]}const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ctr=ld("pfa_ctr")||"SVGLINE-UP PVT. LTD. 101-B GANESHPURI COLONY UMARIYA RAU INDORE (M.P.)",est=ld("pfa_est")||"Kalpataru International Project Ltd.",ep=ld("pfa_epf")!=null&&ld("pfa_epf")!==""?+ld("pfa_epf"):12,md=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
  let sel=null;try{sel=JSON.parse(ld("pfa_sel")||"null")}catch(e){}
  const isOn=e=>true,[y,mo]=mon.split("-").map(Number),dn=new Date(y,mo,0).getDate(),mn=new Date(y,mo-1,1).toLocaleString("en",{month:"long"}).toUpperCase(),f1=n=>String(Math.round(n*10)/10);
@@ -2618,7 +2622,7 @@ function add(){
  v.prepend(b)
 }
 window.pfPdf=make;
-new MutationObserver(add).observe(document.getElementById("view"),{childList:true});add();
+
 })();
 </script>
 <style>/* PDF Ready box chhota */#gwabox{left:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important;top:auto!important;width:140px!important;padding:6px!important;border-radius:10px!important;display:flex!important;flex-direction:column;gap:4px;text-align:center}#gwabox b{font-size:11px!important;margin:0!important}#gwabox button{margin:0!important;padding:4px!important;min-height:0!important;height:auto!important;width:100%!important;font-size:11px!important;border-radius:8px!important}</style></body>
