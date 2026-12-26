@@ -2636,17 +2636,31 @@ window.pfPdf=make;
 const TYPES=["Attendance","Wages","Return Statement","Payment Receipt","Salary","Other"];
 const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const opened=new Set();
-let selY="";
+let selY="",selM="";
 const guess=n=>/receipt|challan|payment/i.test(n)?"Payment Receipt":/return/i.test(n)?"Return Statement":/attend/i.test(n)?"Attendance":/wage/i.test(n)?"Wages":/salary/i.test(n)?"Salary":"";
 const typeOf=x=>x.type==="Attendance"&&/^(Wages|Salary)$/.test(guess(x.name))?guess(x.name):x.type;
 const el=(tag,text,css)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(css)e.style.cssText=css;return e};
 const fold=(key,label,css)=>{const d=el("details","",css);d.open=opened.has(key);d.append(el("summary",label,"cursor:pointer;font-weight:700;padding:8px 0"));d.ontoggle=()=>d.open?opened.add(key):opened.delete(key);return d};
+async function viewFile(x){
+ const o=el("div","","position:fixed;inset:0;z-index:99999;background:#222;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)");
+ const c=el("button","\u2715 Close","flex:none;margin:8px;padding:10px;border:0;border-radius:8px;background:#fff;color:#111;font-weight:700"),b=el("div","Loading...","flex:1;overflow:auto;color:#fff;text-align:center");
+ let url="";c.onclick=()=>{o.remove();if(url)URL.revokeObjectURL(url)};o.append(c,b);document.body.append(o);
+ try{const f=await window.pfDocs.get(x);
+  if(f.type.startsWith("image/")){url=URL.createObjectURL(f);const im=el("img","","max-width:100%");im.src=url;b.textContent="";b.append(im);return}
+  const base="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  if(!window.pdfjsLib)await new Promise((ok,no)=>{const s=el("script");s.src=base+"pdf.min.js";s.onload=ok;s.onerror=()=>{s.remove();no(new Error("Internet check karein"))};document.head.append(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc=base+"pdf.worker.min.js";
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;b.textContent="";
+  for(let n=1;n<=pdf.numPages&&o.isConnected;n++){const p=await pdf.getPage(n),v=p.getViewport({scale:2}),cv=el("canvas","","display:block;width:100%;margin:0 0 8px;background:#fff");cv.width=v.width;cv.height=v.height;b.append(cv);await p.render({canvasContext:cv.getContext("2d"),viewport:v}).promise}
+ }catch(e){b.textContent="File nahi khuli: "+e.message}}
 function fileRow(box,x,i){const row=el("div","","display:flex;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)");
  const info=el("div","","flex:1;min-width:0");info.append(el("div",(i+1)+". "+typeOf(x),"font-weight:700;font-size:14px"),el("div",x.name,"font-size:12px;color:var(--mut);overflow-wrap:anywhere"));row.append(info);
  const d=el("button","Download","flex:none;width:auto;margin:0;padding:7px 8px;font-size:12px;color:var(--pri);background:none;border:1px solid var(--pri);border-radius:8px;font-weight:700");
  d.onclick=async()=>{d.textContent="Please wait...";try{const a=el("a");a.href=URL.createObjectURL(await window.pfDocs.get(x));a.download=x.name;document.body.append(a);a.click();a.remove();d.textContent="Download"}catch(e){d.textContent="Failed, retry"}};
- row.append(d);
- if(window.isAdmin&&window.isAdmin()){const h=el("button","Delete","flex:none;width:auto;margin:0;padding:7px 8px;font-size:12px;color:var(--bad);background:none;border:1px solid var(--bad);border-radius:8px;font-weight:700");h.onclick=async()=>{if(h.dataset.y!=="1"){h.dataset.y="1";h.textContent="Confirm delete?";return}try{await window.pfDocs.del(x);list(box)}catch(e){h.textContent="Delete failed"}};row.append(h)}
+ const w=el("button","View",d.style.cssText);w.type="button";w.onclick=()=>viewFile(x);
+ [[w,"#2563eb"],[d,"#15803d"]].forEach(p=>{p[0].style.setProperty("color",p[1],"important");p[0].style.setProperty("border","1px solid "+p[1],"important")});
+ row.append(w,d);
+ if(window.isAdmin&&window.isAdmin()){const h=el("button","\U0001F5D1\uFE0F","flex:none;width:auto;margin:0;padding:7px 8px;font-size:12px;color:var(--bad);background:none;border:1px solid var(--bad);border-radius:8px;font-weight:700");h.title="Delete";h.setAttribute("aria-label","Delete");h.onclick=async()=>{if(h.dataset.y!=="1"){h.dataset.y="1";h.textContent="Confirm delete?";return}try{await window.pfDocs.del(x);list(box)}catch(e){h.textContent="Delete failed"}};row.append(h)}
  return row}
 async function list(box){const L=box.querySelector(".pfd-list");L.textContent="Loading...";
  try{const all=await window.pfDocs.list();L.textContent="";
@@ -2656,11 +2670,17 @@ async function list(box){const L=box.querySelector(".pfd-list");L.textContent="L
  const bar=el("div","","display:flex;gap:8px;overflow-x:auto;margin:8px 0"),body=el("div");
  const show=()=>{body.textContent="";
   [...bar.children].forEach(b=>{const on=b.textContent===selY;b.style.cssText="flex:1 0 auto;width:auto;margin:0;padding:10px 14px;border-radius:10px;font-weight:800;font-size:16px;opacity:"+(on?1:.5);const st=(k,v)=>b.style.setProperty(k,v,"important");st("border","2px solid #c2410c");st("background",on?"#c2410c":"transparent");st("color",on?"#fff":"#c2410c")});
-  MN.forEach((name,i)=>{const m=String(i+1).padStart(2,"0"),files=(tree[selY]||{})[m]||[];
-   if(!files.length){body.append(el("div",name,"margin-top:6px;padding:10px;border:1px solid var(--bd);border-radius:10px;font-size:15px;opacity:.4"));return}
-   const M=fold(selY+"-"+m,name+" ("+files.length+")","margin-top:6px;padding:0 10px;border:1px solid var(--pri);border-radius:10px");
-   M.firstChild.style.cssText="cursor:pointer;font-weight:700;font-size:15px;padding:10px 0";
-   files.sort((a,b)=>TYPES.indexOf(typeOf(a))-TYPES.indexOf(typeOf(b))||a.name.localeCompare(b.name)).forEach((x,j)=>M.append(fileRow(box,x,j)));body.append(M)})};
+  const g=el("div","","display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px"),det=el("div");body.append(g,det);
+  MN.forEach((name,i)=>{const m=String(i+1).padStart(2,"0"),key=selY+"-"+m,files=(tree[selY]||{})[m]||[],on=selM===key,other=selM.startsWith(selY+"-")&&!on;
+   const t=el("button",name+(files.length?" ("+files.length+")":""));t.type="button";
+   t.style.cssText="width:100%;margin:0;opacity:"+(other?.35:on||files.length?1:.55);
+   [["min-height","0"],["height","40px"],["padding","0 6px"],["border-radius","10px"],["font-size","14px"],["font-weight","700"],["border","1px solid "+(on||files.length?"var(--pri)":"var(--bd)")],["background",on?"var(--pri)":"transparent"],["color",on?"#fff":"var(--tx)"]].forEach(p=>t.style.setProperty(p[0],p[1],"important"));
+   t.onclick=()=>{selM=on?"":key;show()};g.append(t);
+   if(!on)return;
+   const M=el("div","","margin-top:8px;padding:0 10px;border:1px solid var(--pri);border-radius:10px");
+   M.append(el("div",name+" "+selY+" ("+files.length+")","font-weight:700;font-size:15px;padding:10px 0"));
+   if(!files.length)M.append(el("div","Is month mein koi file nahi hai.","font-size:13px;color:var(--mut);padding-bottom:10px"));
+   files.sort((a,b)=>TYPES.indexOf(typeOf(a))-TYPES.indexOf(typeOf(b))||a.name.localeCompare(b.name)).forEach((x,j)=>M.append(fileRow(box,x,j)));det.append(M)})};
  years.forEach(y=>{const b=el("button",y);b.type="button";b.onclick=()=>{selY=y;show()};bar.append(b)});
  L.append(bar,body);show()}catch(e){L.textContent="Could not load files: "+(e.code||e.message)}}
 function mount(){const old=document.querySelector(".pfd-box");
@@ -2675,10 +2695,10 @@ function mount(){const old=document.querySelector(".pfd-box");
   
   const inp=el("input");inp.type="file";inp.accept="application/pdf,image/*";inp.multiple=true;inp.style.margin="8px 0";
   const msg=el("div","","font-size:13px");
-  inp.onchange=async()=>{const m=when.value;if(!m){msg.textContent="Select a month first.";inp.value="";return}msg.textContent="Uploading...";try{for(const f of inp.files)await window.pfDocs.add(m,guess(f.name)||"Other",f);msg.textContent="";selY=m.slice(0,4);opened.add(m);inp.value=""}catch(e){msg.textContent="Could not save: "+(e.code||e.message)}list(box)};
+  inp.onchange=async()=>{const m=when.value;if(!m){msg.textContent="Select a month first.";inp.value="";return}msg.textContent="Uploading...";try{for(const f of inp.files)await window.pfDocs.add(m,guess(f.name)||"Other",f);msg.textContent="";selY=m.slice(0,4);selM=m;inp.value=""}catch(e){msg.textContent="Could not save: "+(e.code||e.message)}list(box)};
   inp.style.display="none";
-  when.style.cssText="width:100%;height:48px;box-sizing:border-box;margin:0";
-  const pick=el("button","Choose files","width:100%;height:48px;box-sizing:border-box;margin:0;border:1px solid var(--pri);border-radius:8px;background:none;color:var(--pri);font-weight:700");pick.type="button";pick.style.setProperty("border","2px solid #9db7d8","important");pick.style.setProperty("background","#e3edf9","important");pick.style.setProperty("color","#1f3a5f","important");pick.onclick=()=>inp.click();
+  when.style.cssText="width:100%;height:38px;box-sizing:border-box;margin:0;font-size:14px;padding:0 10px";
+  const pick=el("button","Choose files","width:100%;height:48px;box-sizing:border-box;margin:0;border:1px solid var(--pri);border-radius:8px;background:none;color:var(--pri);font-weight:700");pick.type="button";[["height","38px"],["min-height","0"],["padding","0 8px"],["font-size","14px"]].forEach(p=>pick.style.setProperty(p[0],p[1],"important"));when.style.setProperty("height","38px","important");when.style.setProperty("min-height","0","important");pick.style.setProperty("border","2px solid #9db7d8","important");pick.style.setProperty("background","#e3edf9","important");pick.style.setProperty("color","#1f3a5f","important");pick.onclick=()=>inp.click();
   const rowUp=el("div","","display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:8px");
   const c1=el("div","","min-width:0"),c2=el("div","","min-width:0");c1.append(when);c2.append(pick);rowUp.append(c1,c2);
   box.append(el("label","File month"),rowUp,inp,msg)}
