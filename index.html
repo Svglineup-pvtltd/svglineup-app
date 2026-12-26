@@ -2742,39 +2742,36 @@ function loose(box){if(all().length<2)return;const U=other().filter(x=>!all().so
  box.append(el("div","Choose a Guard Room for these Purchase / Khata entries:","font-weight:800;font-size:13px;margin:6px 0"));
  U.forEach(x=>{const s=el("select");s.disabled=!adm();s.append(new Option(x.src+" • "+dmy(day(x.date))+" • "+x.txt+" • "+rs(x.amt),""),...all().map(g=>new Option(g.name,g.id)));
   s.onchange=()=>{const g=all().find(y=>String(y.id)===s.value);if(!g)return;g.links=[...(g.links||[]),x.k];save();draw(box)};box.append(s)})}
-function track(g,d,got,box){const L=of(g),line=(x,b)=>d.append(el("div",x,"font-size:13px;margin:4px 0"+(b?";font-weight:800":"")));
- const l=el("label","Start date"),i=el("input");i.type="date";i.value=g.start||"";i.disabled=!adm();i.onchange=()=>{g.start=i.value;save();draw(box)};d.append(l,i);
- const O=mine(g),add=a=>a.reduce((t,x)=>t+x.amt,0),PU=add(O.filter(x=>x.src==="Purchase")),KM=add(O.filter(x=>x.src!=="Purchase"&&!x.lab)),KL=add(O.filter(x=>x.lab));
- const pct=Math.round(got/T*100),C=sum(L,"Material")+PU+KM+Math.max(sum(L,"Labour"),KL),p=got-C;
- if(g.start){const n=Math.floor(day(today())-day(g.start))+1,used=Math.max(0,Math.min(n,D)),left=D-used,exp=Math.round(used/D*100);
-  line("Day "+used+" of "+D+" • Due date "+dmy(day(g.start)+D-1),1);
-  line("Target till today "+exp+"% • Done "+pct+"% • "+(pct>=100?"Complete":n>D?"Overdue by "+(n-D)+" days":pct<exp?"Behind by "+(exp-pct)+"%":"On track"),1);
-  if(pct<100&&left>0)line("Needed per day now: "+((100-pct)/left).toFixed(2)+"% ("+rs((T-got)/left)+")")}
- else line("Enter the start date to track the 45 days.");
- line("Plan per day: "+(100/D).toFixed(2)+"% ("+rs(T/D)+")");
- line("Income "+rs(got)+" • Expense "+rs(C)+" • "+(p<0?"Loss ":"Profit ")+rs(Math.abs(p)),1);
- line("DPR material "+rs(sum(L,"Material"))+" • Purchase "+rs(PU)+" • Khata material "+rs(KM)+" • Labour "+rs(Math.max(sum(L,"Labour"),KL)));
- line("Daily entries (DPR, Purchase, Khata Book)",1);
- const by={};L.forEach(r=>(by[r.date]=by[r.date]||[]).push(...r.rows));
- Object.keys(by).sort().reverse().forEach(k=>line((g.start?"Day "+(day(k)-day(g.start)+1)+" • ":"")+dmy(day(k))+": "+by[k].map(o=>(o.item||o.gk)+" "+(o.qty||0)+" "+(o.gk==="Labour"?"sqft":o.unit||"")).join(", ")+" = "+rs(by[k].reduce((t,o)=>t+(+o.total||0),0))));
- O.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(x=>line(x.src+" • "+dmy(day(x.date))+": "+x.txt+" = "+rs(x.amt)));
- if(!L.length&&!O.length)line("No entries for this room yet.");
- d.append(el("h2","Completed stages","margin-top:12px"))}
 function host(){let p=db.projects.find(x=>x.gr)||db.projects.find(x=>/guard/i.test(x.site||x.name||""));
  if(!p){p={id:Date.now()+"g",pco:"Kalpataru",site:"Guard Room",work:"Guard Room Work",name:"Kalpataru - Guard Room"};db.projects.push(p)}p.gr=p.gr||[];return p}
-function draw(box){box.textContent="";box.append(el("h2","Guard Room Payment (Kalpataru)"));
- const L=all(),got=g=>T*g.done.reduce((t,i)=>t+S[i][0],0)/100,E=L.reduce((t,g)=>t+got(g),0);
- box.append(el("div","Rate per Guard Room: "+rs(T)+" • Rooms: "+L.length,"font-size:13px"),el("div","Earned "+rs(E)+" • Balance "+rs(T*L.length-E),"font-weight:800;margin:4px 0 8px"));
- loose(box);
- L.forEach(g=>{const d=el("details",null,"border-top:1px solid var(--bd);padding:8px 0");d.open=open.has(g.id);d.ontoggle=()=>d.open?open.add(g.id):open.delete(g.id);
-  d.append(el("summary",g.name+" — "+rs(got(g))+" of "+rs(T),"font-weight:700;cursor:pointer"));
-  track(g,d,got(g),box);
-  S.forEach((x,i)=>{const l=el("label",null,"display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px"),c=el("input",null,"width:20px;height:20px;flex:none;margin:0");c.type="checkbox";c.checked=g.done.includes(i);c.disabled=!adm();
-   c.onchange=()=>{g.done=c.checked?[...g.done,i]:g.done.filter(n=>n!==i);save();draw(box)};l.append(c,el("span",x[1]+" — "+x[0]+"% ("+rs(T*x[0]/100)+")"));d.append(l)});
-  if(adm()){const r=el("button","Delete","width:auto;padding:6px 12px");r.type="button";r.className="btn g";r.onclick=()=>{if(!confirm("Delete this Guard Room?"))return;db.projects.forEach(p=>{if(p.gr)p.gr=p.gr.filter(y=>y.id!==g.id)});save();draw(box)};d.append(r)}
-  box.append(d)});
- if(adm()){const n=el("input");n.placeholder="Village / location name";const b=el("button","+ Add Guard Room");b.type="button";b.className="btn";
-  b.onclick=()=>{const v=n.value.trim();if(!v){alert("Enter location name");return}const id=Date.now()+"r";host().gr.push({id,name:v,done:[],start:today()});open.add(id);save();draw(box)};box.append(n,b)}}
+const N=["Foundation","RCC + Slab","Brickwork + Plaster","Flooring + Paint","Doors + Electric + Plumbing","Final work"];
+function draw(box){box.textContent="";const L=all(),pc=g=>g.done.reduce((t,i)=>t+S[i][0],0),add=a=>a.reduce((t,x)=>t+x.amt,0);
+ box.append(el("h2","Guard Rooms"));loose(box);
+ L.forEach(g=>{const pct=pc(g),got=T*pct/100,D1=of(g),O=mine(g),KL=add(O.filter(x=>x.lab));
+  const C=sum(D1,"Material")+add(O.filter(x=>!x.lab))+Math.max(sum(D1,"Labour"),KL),p=got-C;
+  const n=g.start?Math.floor(day(today())-day(g.start))+1:0,late=pct<100&&n>D,slow=pct<Math.floor(Math.max(0,Math.min(n,D))/D*100);
+  const st=pct>=100?["Complete","#15803d"]:late?["Late "+(n-D)+" days","#c62828"]:slow?["Behind","#c2410c"]:["On track","#15803d"];
+  const d=el("details",null,"border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:10px");d.open=open.has(g.id)||L.length===1&&!open.has("x"+g.id);d.ontoggle=()=>{d.open?(open.add(g.id),open.delete("x"+g.id)):(open.delete(g.id),open.add("x"+g.id))};
+  const sm=el("summary",null,"cursor:pointer;list-style:none"),top=el("div",null,"display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:17px");
+  top.append(el("span",g.name),el("span",st[0],"font-size:13px;color:"+st[1]));
+  const bar=el("div",null,"height:10px;border-radius:9px;background:var(--bd);margin:8px 0 4px;overflow:hidden");bar.append(el("div",null,"height:100%;width:"+pct+"%;background:"+st[1]));
+  sm.append(top,bar,el("div",pct+"% done"+(g.start?" • Day "+Math.max(0,n)+" of "+D:""),"font-size:13px"));d.append(sm);
+  const k=el("div",null,"display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0;text-align:center");
+  [["Earned",got,"#15803d"],["Spent",C,"#c2410c"],[p<0?"Loss":"Profit",Math.abs(p),p<0?"#c62828":"#15803d"]].forEach(a=>{const c=el("div",null,"border:1px solid var(--bd);border-radius:10px;padding:8px 2px");c.append(el("div",a[0],"font-size:12px"),el("b",rs(a[1]),"font-size:15px;color:"+a[2]));k.append(c)});
+  d.append(k,el("div","Tap the work that is finished","font-size:13px;font-weight:700;margin-bottom:6px"));
+  S.forEach((x,i)=>{const on=g.done.includes(i),b=el("button",null,"display:flex;justify-content:space-between;gap:8px;width:100%;margin:0 0 6px;padding:12px;border-radius:10px;font-weight:700;font-size:14px;text-align:left;box-shadow:none");b.type="button";b.disabled=!adm();
+   b.style.setProperty("background",on?"#15803d":"transparent","important");b.style.setProperty("color",on?"#fff":"var(--tx)","important");b.style.setProperty("border","1px solid "+(on?"#15803d":"var(--bd)"),"important");
+   b.append(el("span",(on?"✓ ":"○ ")+N[i]),el("span",rs(T*x[0]/100)));b.onclick=()=>{g.done=on?g.done.filter(y=>y!==i):[...g.done,i];save();draw(box)};d.append(b)});
+  const E=[...O.map(x=>[x.date,x.txt,x.amt,x.src]),...D1.map(r=>[r.date,r.rows.map(o=>o.item||o.gk).join(", "),sum([r]),"DPR"])].sort((a,b)=>(b[0]||"").localeCompare(a[0]||""));
+  const m=el("details",null,"margin-top:4px");m.append(el("summary","Expenses ("+E.length+")","cursor:pointer;font-weight:700;padding:8px 0"));
+  E.forEach(x=>{const r=el("div",null,"display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--bd)");r.append(el("span",dmy(day(x[0]))+" • "+x[1]+" ("+x[3]+")"),el("b",rs(x[2])));m.append(r)});d.append(m);
+  const t=el("details");t.append(el("summary","Start date / Delete","cursor:pointer;font-weight:700;padding:8px 0"));
+  const inp=el("input");inp.type="date";inp.value=g.start||"";inp.disabled=!adm();inp.onchange=()=>{g.start=inp.value;save();draw(box)};t.append(inp);
+  if(g.start)t.append(el("div","Finish by "+dmy(day(g.start)+D-1),"font-size:13px;margin:6px 0"));
+  if(adm()){const r=el("button","Delete","width:auto;padding:6px 12px");r.type="button";r.className="btn g";r.onclick=()=>{if(!confirm("Delete this Guard Room?"))return;db.projects.forEach(q=>{if(q.gr)q.gr=q.gr.filter(y=>y.id!==g.id)});save();draw(box)};t.append(r)}
+  d.append(t);box.append(d)});
+ if(adm()){const row=el("div",null,"display:flex;gap:8px;align-items:center"),n=el("input",null,"flex:1;min-width:0;margin:0"),b=el("button","+ Add","width:auto;flex:none;margin:0");n.placeholder="New Guard Room village";b.type="button";b.className="btn";
+  b.onclick=()=>{const v=n.value.trim();if(!v){alert("Enter location name");return}const id=Date.now()+"r";host().gr.push({id,name:v,done:[],start:today()});open.add(id);save();draw(box)};row.append(n,b);box.append(row)}}
 function pick(f){const L=all(),sig=L.map(g=>g.id).join();let w=f.querySelector(".grp-pick");if(w&&w.dataset.sig===sig)return;const prev=w?w.querySelector("select").value:"";if(w)w.remove();if(!L.length)return;
  w=el("div",null,"grid-column:1/-1;margin:8px 0");w.className="grp-pick";w.dataset.sig=sig;const s=el("select");s.name="groom";s.append(new Option("— Select Guard Room —",""));L.forEach(g=>s.append(new Option(g.name,g.id)));
  const e=editId&&db.dpr.find(x=>x.id==editId);s.value=prev||(e&&e.groom)||(L.length===1?L[0].id:"");w.append(el("label","Guard Room location"),s);f.querySelector(".pr").parentElement.before(w)}
@@ -2799,6 +2796,18 @@ function sync(){document.querySelectorAll("form .pr").forEach(row=>{const f=row.
  c.onchange=()=>{fill();const q=row.querySelector("[name=qty]");if(/Sub Contractor|Mistri|Other Expense/.test(c.value)&&!q.value){q.value=1;q.dispatchEvent(new Event("input",{bubbles:true}))}set()};
  u.onchange=set;fill(os);w.append(c,u);it.style.display="none";it.after(w)})}
 new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});["change","click"].forEach(t=>document.addEventListener(t,()=>setTimeout(sync,50)));sync()})();
+</script>
+<style>form.grh>:not(.dprc){display:none!important}</style>
+<script>
+(()=>{function mount(){const old=document.querySelector(".grpur"),f=[...document.querySelectorAll("form")].find(f=>f.querySelector(".pr")&&f.elements.site&&/guard/i.test(f.elements.site.value));
+ const on=!!f&&tab==="dpr"&&!editId;document.querySelectorAll("form.grh").forEach(x=>{if(!on||x!==f)x.classList.remove("grh")});
+ if(!on){if(old)old.remove();return}if(!f.classList.contains("grh"))f.classList.add("grh");if(old&&old.previousElementSibling===f)return;if(old)old.remove();
+ purEd=null;const t=document.createElement("div");t.innerHTML=purTab();const c=t.querySelector(".purf");if(!c)return;
+ const v=document.createElement("div");v.className="grpur";v.append(c);f.after(v);purBind(v);
+ [["pu_pr","co:Kalpataru"],["pu_st","Guard Room"]].forEach(([id,val])=>{const e=v.querySelector("#"+id);if(!e)return;e.value=val;["input","change"].forEach(n=>e.dispatchEvent(new Event(n,{bubbles:true})))})}
+document.addEventListener("click",ev=>{if(!ev.target.closest||!ev.target.closest(".grpur #pu_save"))return;const n=db.pur.length;setTimeout(()=>{if(db.pur.length===n)return;
+ const t=[...document.querySelectorAll("form .dprc button, form .dprc [role=button], form .dprc > *")].find(e=>e.textContent.replace(/[^A-Za-z ]/g,"").trim()==="Guard Room");if(t)t.click()},400)},true);
+new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});document.addEventListener("click",()=>setTimeout(mount,80));mount()})();
 </script>
 </body>
 </html>
