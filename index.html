@@ -2792,7 +2792,7 @@ function pick(f){const L=all(),sig=L.map(g=>g.id).join();let w=f.querySelector("
 document.addEventListener("submit",ev=>{const s=ev.target.querySelector&&ev.target.querySelector(".grp-pick select");if(!s)return;const room=s.value,had=new Set(db.dpr.map(r=>r.id)),ed=editId;
  setTimeout(()=>{const L=db.dpr.filter(r=>!had.has(r.id)||(ed&&r.id==ed));if(!L.length)return;L.forEach(r=>r.groom=room);save();const b=document.querySelector(".grp-box");if(b)b.remove();mount()},0)},true);
 function mount(){const old=document.querySelector(".grp-box"),f=[...document.querySelectorAll("form")].find(f=>f.querySelector(".pr")&&f.elements.site&&/guard/i.test(f.elements.site.value));
- if(!f||tab!=="dpr"){if(old)old.remove();return}pick(f);if(old)return;const b=el("div");b.className="card noprint grp-box";f.after(b);draw(b)}
+ document.querySelectorAll(".grp-pick").forEach(w=>{if(w.closest("form")!==f||tab!=="dpr")w.remove()});if(!f||tab!=="dpr"){if(old)old.remove();return}pick(f);if(old)return;const b=el("div");b.className="card noprint grp-box";f.after(b);draw(b)}
 new MutationObserver(mount).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});document.addEventListener("click",()=>setTimeout(mount,100));mount()})();
 </script>
 <script>
@@ -2838,5 +2838,9 @@ document.addEventListener("click",e=>{if(!e.isTrusted||tab!=="dpr"||!e.target.cl
 window.addEventListener("popstate",show);
 new MutationObserver(()=>{if(tab!=="dpr")show()}).observe(B,{childList:true,subtree:true})})();
 </script>
+<style>/* Total Amount alag poori line me, upar ke box par na chadhe */
+html body form:has(>.dprc) .pr .grid .sm:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8){grid-column:1/-1!important;order:4!important;position:static!important;height:auto!important;min-height:48px!important;margin:4px 0 0!important;display:flex!important;justify-content:center!important;align-items:center!important;padding:8px!important}
+html body form:has(>.dprc) .pr .grid .sm .tl:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8){position:static!important;margin-right:8px!important}</style>
+<style>html body form:has(>.dprc):not(.dprq) .pr .grid .sm:not(#z0):not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8):not(#z9){order:9!important}</style>
 </body>
 </html>
