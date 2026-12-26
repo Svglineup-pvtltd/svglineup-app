@@ -2251,7 +2251,7 @@ function box(f){
  k[1].onclick=save;k[2].onclick=function(){o.remove()};
  document.body.appendChild(o)
 }
-b.onclick=async function(){b.disabled=true;b.textContent="Ban raha...";try{box(await make())}catch(e){alert("PDF nahi ban paya. Internet check karke dobara try karein.")}b.disabled=false;b.textContent="PDF Share"};
+b.onclick=async function(){b.disabled=true;b.textContent="Ban raha...";try{box(await (document.querySelector("#view table.xvi")&&!document.body.classList.contains("ov-on")&&window.pfPdf?window.pfPdf():make()))}catch(e){alert("PDF nahi ban paya. Internet check karke dobara try karein.")}b.disabled=false;b.textContent="PDF Share"};
 })();
 </script>
 <style>#gwa,#gprint,#gcsv{display:none!important}#gfab{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:96;width:48px;height:48px;border-radius:50%;border:0;background:#0f766e;color:#fff;font-size:22px;box-shadow:0 3px 10px rgba(0,0,0,.3)}#gfm{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px);z-index:97;display:none;gap:8px;background:#fff;border:1px solid #0f766e;border-radius:14px;padding:8px;min-width:190px}#gfm button{padding:12px;border:0;border-radius:10px;background:#e0f0ed;color:#0f4f4a;font:700 14px system-ui,sans-serif;text-align:left}body{padding-bottom:84px}.qb[data-q=month] span{font-size:clamp(11px,3.2vw,13px)!important;white-space:nowrap;letter-spacing:-.2px}@media print{#gfab,#gfm{display:none!important}body{padding-bottom:0}}</style>
@@ -2584,5 +2584,42 @@ document.addEventListener("click",e=>{const r=e.target.closest("[data-smr]");if(
 for(const x of r.parentNode.children){x.classList.remove("sm-sel");if(on&&x.tagName=="DETAILS")x.open=false}
 if(on)r.classList.add("sm-sel")});
 </script>
-</body>
+<script>
+(function(){
+function lib(u){return new Promise(function(ok,no){var x=document.createElement("script");x.src=u;x.onload=ok;x.onerror=function(){x.remove();no(new Error("net"))};document.head.appendChild(x)})}
+function tables(f){var a=pfaF,s=pfsF;pfaF=f;pfsF="d";try{return new DOMParser().parseFromString(pfaTab(),"text/html").querySelectorAll("table.xvi")}finally{pfaF=a;pfsF=s}}
+async function make(){
+ if(!window.jspdf)await lib("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+ if(!window.jspdf.jsPDF.API.autoTable)await lib("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
+ var P=new jspdf.jsPDF({orientation:"p",unit:"pt",format:"letter"});
+ [pfaF].forEach(function(f,n){
+  var T=tables(f);if(!T.length)throw new Error("empty");if(n)P.addPage();
+  T.forEach(function(t,i){
+   var o={html:t,theme:"grid",includeHiddenHtml:true,startY:i?P.lastAutoTable.finalY+14:54,margin:{left:42,right:42,top:36},
+    styles:{font:"helvetica",fontStyle:"bold",fontSize:f=="a"?5.5:f=="w"?7:5,cellPadding:f=="w"?2:1,halign:"center",valign:"middle",textColor:0,lineColor:0,lineWidth:.5,fillColor:[255,255,255]},
+    headStyles:{fillColor:[255,255,255],textColor:0},
+    didParseCell:function(d){var r=d.cell.raw,el=r&&(r._element||r);if(!el||!el.getAttribute)return;
+     var m=/background:\s*#([0-9a-f]{3,6})/i.exec(el.getAttribute("style")||"");
+     if(m){var h=m[1];if(h.length==3)h=h.replace(/./g,"$&$&");d.cell.styles.fillColor=[0,2,4].map(function(k){return parseInt(h.substr(k,2),16)})}
+     if(/font-size:\s*15px/.test(el.getAttribute("style")||"")){d.cell.styles.font="times";d.cell.styles.fontSize=13}
+     if(/color:\s*#d00/.test(el.getAttribute("style")||""))d.cell.styles.textColor=[220,0,0]}};
+   if(f=="a"){var c={0:{cellWidth:16},1:{cellWidth:66}},dn=t.rows[6].cells.length-5;for(var k=0;k<dn;k++)c[k+2]={cellWidth:11.5};o.columnStyles=c}
+   if(f=="s"&&i)o.tableWidth=280;
+   P.autoTable(o)})});
+ var q=mon.split("-");return new File([P.output("blob")],"EPF_"+{a:"Attendance",w:"Wages",s:"Salary"}[pfaF]+"_"+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][q[1]-1]+q[0].slice(2)+".pdf",{type:"application/pdf"})
+}
+function add(){
+ var v=document.getElementById("view");if(!v||!v.querySelector("table.xvi")||v.querySelector("#pf3"))return;
+ var b=document.createElement("button");b.id="pf3";b.type="button";b.className="btn noprint";b.style.cssText="width:100%;margin:0 0 10px";b.textContent="📄 "+{a:"Attendance",w:"Wages",s:"Salary"}[pfaF]+" PDF";
+ b.onclick=async function(){b.disabled=true;try{var f=await make();
+   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]})}
+   else{var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
+  }catch(e){if(e.name!="AbortError")alert(e.message=="empty"?"Pehle PF employee add karein.":"PDF nahi bana. Internet check karke dobara try karein.")}b.disabled=false};
+ v.prepend(b)
+}
+window.pfPdf=make;
+new MutationObserver(add).observe(document.getElementById("view"),{childList:true});add();
+})();
+</script>
+<style>/* PDF Ready box chhota */#gwabox{left:auto!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 68px)!important;top:auto!important;width:140px!important;padding:6px!important;border-radius:10px!important;display:flex!important;flex-direction:column;gap:4px;text-align:center}#gwabox b{font-size:11px!important;margin:0!important}#gwabox button{margin:0!important;padding:4px!important;min-height:0!important;height:auto!important;width:100%!important;font-size:11px!important;border-radius:8px!important}</style></body>
 </html>
