@@ -1175,7 +1175,7 @@ if(typeof document!="undefined")document.addEventListener("click",ev=>{const b=e
  const bad=d.filter(m=>!m.uan||!m.v[0]).map(m=>m.n+(!m.uan?" – UAN":"")+(!m.v[0]?" – Gross wages":""));
  if(bad.length){alert("Pehle ye bharo:\n"+bad.join("\n"));return}
  const[y,mo]=mon.split("-"),m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][mo-1],yy=y.slice(2),t=b.dataset.ecr=="txt";
- const a=document.createElement("a");a.href=URL.createObjectURL(t?new Blob([pfEcrText(d)],{type:"text/plain"}):pfXlsx(d,m+"-"+yy));a.download="EPF_"+m+yy+(t?".txt":".xlsx");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+ const blob=t?new Blob([pfEcrText(d)],{type:"text/plain"}):pfXlsx(d,m+"-"+yy),name="EPF_ECR_"+m+yy+(t?".txt":".xlsx"),dl=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};if(t){const file=new File([blob],name,{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(e=>{if(e.name!="AbortError")dl()});return}}dl()});
 function pfaTab(){if(pfaF=="p"){const _p=pfjTab().split("<!--ADVSPLIT-->");return PFTG()+_p[1]+_p[2]}const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}},ctr=ld("pfa_ctr")||"SVGLINE-UP PVT. LTD. 101-B GANESHPURI COLONY UMARIYA RAU INDORE (M.P.)",est=ld("pfa_est")||"Kalpataru International Project Ltd.",ep=ld("pfa_epf")!=null&&ld("pfa_epf")!==""?+ld("pfa_epf"):12,md=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
  let sel=null;try{sel=JSON.parse(ld("pfa_sel")||"null")}catch(e){}
  const isOn=e=>true,[y,mo]=mon.split("-").map(Number),dn=new Date(y,mo,0).getDate(),mn=new Date(y,mo-1,1).toLocaleString("en",{month:"long"}).toUpperCase(),f1=n=>String(Math.round(n*10)/10);
@@ -2247,8 +2247,8 @@ function box(f){
  o.innerHTML='<b>PDF Ready</b><button type="button">WhatsApp</button><button type="button">PDF Save</button><button type="button">Close</button>';
  var k=o.querySelectorAll("button");
  function save(){var a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
- k[0].onclick=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(function(){});else{save();alert("Is phone/app me seedha share nahi ho raha. PDF save karke WhatsApp me Document se attach karein.")}};
- k[1].onclick=save;k[2].onclick=function(){o.remove()};
+ k[0].onclick=function(){if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).then(function(){o.remove()}).catch(function(){});else{save();alert("Is phone/app me seedha share nahi ho raha. PDF save karke WhatsApp me Document se attach karein.");o.remove()}};
+ k[1].onclick=function(){save();o.remove()};k[2].onclick=function(){o.remove()};
  document.body.appendChild(o)
 }
 b.onclick=async function(){b.disabled=true;b.textContent="Ban raha...";try{box(await (document.querySelector("#view table.xvi")&&!document.body.classList.contains("ov-on")&&window.pfPdf?window.pfPdf():make()))}catch(e){alert("PDF nahi ban paya. Internet check karke dobara try karein.")}b.disabled=false;b.textContent="PDF Share"};
