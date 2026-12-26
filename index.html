@@ -2655,7 +2655,7 @@ async function list(box){const L=box.querySelector(".pfd-list");L.textContent="L
  if(!selY)selY=Object.keys(tree).sort().pop()||String(now);
  const bar=el("div","","display:flex;gap:8px;overflow-x:auto;margin:8px 0"),body=el("div");
  const show=()=>{body.textContent="";
-  [...bar.children].forEach(b=>{const on=b.textContent===selY;b.style.cssText="flex:1 0 auto;width:auto;margin:0;padding:10px 14px;border-radius:10px;font-weight:800;font-size:16px;border:2px solid var(--pri);"+(on?"background:var(--pri);color:#fff":"background:none;color:var(--pri);opacity:.4")});
+  [...bar.children].forEach(b=>{const on=b.textContent===selY;b.style.cssText="flex:1 0 auto;width:auto;margin:0;padding:10px 14px;border-radius:10px;font-weight:800;font-size:16px;opacity:"+(on?1:.5);const st=(k,v)=>b.style.setProperty(k,v,"important");st("border","2px solid #c2410c");st("background",on?"#c2410c":"transparent");st("color",on?"#fff":"#c2410c")});
   MN.forEach((name,i)=>{const m=String(i+1).padStart(2,"0"),files=(tree[selY]||{})[m]||[];
    if(!files.length){body.append(el("div",name,"margin-top:6px;padding:10px;border:1px solid var(--bd);border-radius:10px;font-size:15px;opacity:.4"));return}
    const M=fold(selY+"-"+m,name+" ("+files.length+")","margin-top:6px;padding:0 10px;border:1px solid var(--pri);border-radius:10px");
@@ -2678,7 +2678,7 @@ function mount(){const old=document.querySelector(".pfd-box");
   inp.onchange=async()=>{const m=when.value;if(!m){msg.textContent="Select a month first.";inp.value="";return}msg.textContent="Uploading...";try{for(const f of inp.files)await window.pfDocs.add(m,guess(f.name)||"Other",f);msg.textContent="";selY=m.slice(0,4);opened.add(m);inp.value=""}catch(e){msg.textContent="Could not save: "+(e.code||e.message)}list(box)};
   inp.style.display="none";
   when.style.cssText="width:100%;height:48px;box-sizing:border-box;margin:0";
-  const pick=el("button","Choose files","width:100%;height:48px;box-sizing:border-box;margin:0;border:1px solid var(--pri);border-radius:8px;background:none;color:var(--pri);font-weight:700");pick.type="button";pick.onclick=()=>inp.click();
+  const pick=el("button","Choose files","width:100%;height:48px;box-sizing:border-box;margin:0;border:1px solid var(--pri);border-radius:8px;background:none;color:var(--pri);font-weight:700");pick.type="button";pick.style.setProperty("border","2px solid #9db7d8","important");pick.style.setProperty("background","#e3edf9","important");pick.style.setProperty("color","#1f3a5f","important");pick.onclick=()=>inp.click();
   const rowUp=el("div","","display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:8px");
   const c1=el("div","","min-width:0"),c2=el("div","","min-width:0");c1.append(when);c2.append(pick);rowUp.append(c1,c2);
   box.append(el("label","File month"),rowUp,inp,msg)}
