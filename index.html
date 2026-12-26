@@ -2803,6 +2803,10 @@ new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
  const on=!!f&&tab==="dpr"&&!editId;document.querySelectorAll("form.grh").forEach(x=>{if(!on||x!==f)x.classList.remove("grh")});
  if(!on){if(old)old.remove();return}if(!f.classList.contains("grh"))f.classList.add("grh");if(old&&old.previousElementSibling===f)return;if(old)old.remove();
  purEd=null;const t=document.createElement("div");t.innerHTML=purTab();const c=t.querySelector(".purf");if(!c)return;
+ const h=c.querySelector("h2");if(h){const d=document.createElement("details"),m=document.createElement("summary"),ar=document.createElement("b");
+ d.open=!!window.grpurOpen;m.style.cssText="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px";
+ h.textContent="New Purchase Entry";h.style.margin="0";const arrow=()=>ar.textContent=d.open?"▲":"▼";arrow();m.append(h,ar);d.ontoggle=()=>{window.grpurOpen=d.open;arrow()};
+ d.append(m,...c.childNodes);c.append(d)}
  const v=document.createElement("div");v.className="grpur";v.append(c);f.after(v);purBind(v);
  [["pu_pr","co:Kalpataru"],["pu_st","Guard Room"]].forEach(([id,val])=>{const e=v.querySelector("#"+id);if(!e)return;e.value=val;["input","change"].forEach(n=>e.dispatchEvent(new Event(n,{bubbles:true})))})}
 document.addEventListener("click",ev=>{if(!ev.target.closest||!ev.target.closest(".grpur #pu_save"))return;const n=db.pur.length;setTimeout(()=>{if(db.pur.length===n)return;
