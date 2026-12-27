@@ -1,10 +1,10 @@
 // Svgline-up Site Manager - service worker
 // Naya version dalne par CACHE ka number badal do (v1 -> v2) taaki purana cache hat jaye.
-const CACHE = 'svg-site-v1';
+const CACHE = 'svg-site-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
 
   // Network-first: online ho to hamesha latest, offline ho to cache se.
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then(res => {
         if (res && res.ok) {
           const copy = res.clone();
