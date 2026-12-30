@@ -2449,7 +2449,7 @@ details.dzm>summary .emys{order:2;width:100%;margin:0}
 </style>
 <script>
 (function(){
-var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],tab="d",lim={d:30,m:12,y:5},box=null,cache={};
+var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],tab="d",lim={d:30,m:12,y:5},box=null,cache={},sel="",back=0;
 function p2(n){return String(n).padStart(2,"0")}
 function first(){var m=today();[db.fin,db.att,db.mexp,mlogAll(),finAll()].forEach(function(a){(a||[]).forEach(function(r){var d=r.date||"";if(/^\d{4}-\d\d-\d\d/.test(d)&&d>"2000"&&d<m)m=d.slice(0,10)})});return m}
 function income(){var o={};flt(finAll()).forEach(function(r){if(r.type=="Income"&&r.date)o[r.date]=(o[r.date]||0)+(+r.amount||0)});return o}
@@ -2464,18 +2464,38 @@ function rows(){var I=income(),f=first(),t=today(),y=+t.slice(0,4),m=+t.slice(5,
   if(i>=lim[tab]){more=true;break}
   var v=tab=="d"?day(k,I):tab=="m"?month(k,I):year(k,I,f);
   v.l=tab=="d"?dt.getDate()+" "+MN[dt.getMonth()]+" "+dt.getFullYear():tab=="m"?MN[dt.getMonth()]+" "+dt.getFullYear():k;
-  out.push(v)}
+  v.k=k;out.push(v)}
  return{list:out,more:more}}
-function draw(){var r=rows(),col=function(p){return p>0?"#15803d":p<0?"#c62828":"#6b7280"};
+function detail(){var d=sel,q=function(r){return r.date==d},am=function(r){return+r.amount||0},E=function(x){return esc(String(x==null?"":x))};
+ var DC=["Kirana","Sabji","Nasta","Diesel","Petrol","Repair"],isX=function(r){return/^Kirana/.test(r.cat||"")||DC.indexOf(r.cat)>=0||r.cat==DRN||r.cat==KHN};
+ var join=function(){return[].filter.call(arguments,Boolean).join(", ")};
+ var proj=function(r){var p=db.projects.find(function(x){return x.id==r.project});return p?p.name:r.site||""};
+ var line=function(n,s,a){return'<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #e5e7eb;color:#111827"><div style="min-width:0"><b style="font-size:13px">'+E(n)+'</b>'+(s?'<div style="font-size:12px;color:#6b7280">'+E(s)+'</div>':"")+'</div><b style="font-size:13px;white-space:nowrap">'+(a===null?"":inr(a))+'</b></div>'};
+ var sec=function(t,list,total){if(!list.length)return"";return'<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;background:#eef2ff;color:#1e3a8a;border-radius:8px;padding:6px 10px;font-weight:800;font-size:13px"><span>'+t+' ('+list.length+')</span><span>'+(total===null?"":inr(total))+'</span></div>'+list.map(function(x){return line(x[0],x[1],x[2])}).join("")+'</div>'};
+ var sum=function(l){return l.reduce(function(t,x){return t+(x[2]||0)},0)};
+ var inc=flt(finAll()).filter(function(r){return q(r)&&r.type=="Income"}).map(function(r){return[r.cat||"Income",join(r.note,proj(r)),am(r)]});
+ var att=flt(db.att).filter(q),paid=att.filter(function(r){return wage(r)>0}).map(function(r){return[r.name,join(r.status,r.role,r.work,proj(r)),wage(r)]});
+ var other=att.filter(function(r){return!(wage(r)>0)&&r.status}).map(function(r){return[r.name,join(r.status,r.role),null]});
+ var mac=flt(mlogAll()).filter(function(r){return q(r)&&mcost(r)>0}).map(function(r){var m=db.mach.find(function(x){return x.id==r.mach});return[m?join(m.type,m.name):r.bike||"Machine",join("Rent "+inr(rentOf(r)),+r.fuel?"Fuel "+inr(r.fuel):"",+r.other?"Other "+inr(r.other):"",proj(r)),mcost(r)]});
+ var exp=flt(db.mexp.concat(dzV())).filter(function(r){return q(r)&&isX(r)}).concat(flt(db.fin).filter(function(r){return q(r)&&r.type=="Cost"})).map(function(r){return[r.cat||"Expense",join(r.note,proj(r)),am(r)]});
+ var rent=rentDay(d);if(rent)exp.push(["Room Rent","Monthly rent ka is din ka hissa",rent]);
+ var dpr=flt(db.dpr).filter(q).map(function(r){return[r.work||"DPR",proj(r),null]});
+ var i=Math.round(flt(finAll()).filter(function(r){return q(r)&&r.type=="Income"}).reduce(function(t,r){return t+am(r)},0)),c=Math.round(dayTot(d)),p=i-c,col=p>0?"#15803d":p<0?"#c62828":"#6b7280";
+ var dt=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10));
+ var body=sec("Income",inc,sum(inc))+sec("Salary / Wages",paid,sum(paid))+sec("Machine",mac,sum(mac))+sec("Expenses",exp,sum(exp))+sec("Work (DPR)",dpr,null)+sec("Baaki attendance",other,null);
+ return'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><button type="button" data-plback style="border:1px solid #1e3a8a;background:#fff;color:#1e3a8a;border-radius:10px;padding:7px 12px;font-weight:800">Back</button><b style="font-size:16px;color:#1e3a8a">'+dt.getDate()+" "+MN[dt.getMonth()]+" "+dt.getFullYear()+'</b><button type="button" data-plclose aria-label="Close" style="border:0;background:#f3f4f6;color:#111827;border-radius:50%;width:34px;height:34px;font-size:18px">&#10005;</button></div><div style="border:2px solid '+col+';border-radius:10px;padding:10px;text-align:center;color:'+col+'"><b style="font-size:20px">'+(p>0?"Profit ":p<0?"Loss ":"No P/L ")+inr(Math.abs(p))+'</b><div style="font-size:12px;color:#6b7280">Income '+inr(i)+', Cost '+inr(c)+'</div></div>'+(body||'<div style="padding:16px 0;text-align:center;color:#6b7280">Is din koi entry nahi hai.</div>')}
+function draw(){if(sel){box.firstChild.innerHTML=detail();return}var r=rows(),col=function(p){return p>0?"#15803d":p<0?"#c62828":"#6b7280"};
  var tabs=[["d","Day"],["m","Month"],["y","Year"]].map(function(a){var on=a[0]==tab;return'<button type="button" data-plt="'+a[0]+'" style="flex:1;padding:9px 0;border-radius:10px;border:1px solid #1e3a8a;font-weight:800;font-size:14px;background:'+(on?"#1e3a8a":"#fff")+';color:'+(on?"#fff":"#1e3a8a")+'">'+a[1]+'</button>'}).join("");
- var body=r.list.map(function(v){var inc=Math.round(v.i),c=Math.round(v.c),p=inc-c;return'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e5e7eb;border-left:5px solid '+col(p)+';border-radius:10px;padding:8px 10px;margin-bottom:7px"><div><b style="font-size:14px;color:#111827">'+v.l+'</b><div style="font-size:12px;color:#6b7280">Income '+inr(inc)+'<br>Cost '+inr(c)+'</div></div><div style="text-align:right;color:'+col(p)+'"><b style="font-size:16px">'+inr(Math.abs(p))+'</b><div style="font-size:12px;font-weight:700">'+(p>0?"Profit":p<0?"Loss":"No P/L")+'</div></div></div>'}).join("");
+ var body=r.list.map(function(v){var inc=Math.round(v.i),c=Math.round(v.c),p=inc-c;return'<div'+(tab=="d"?' data-plday="'+v.k+'" role="button" tabindex="0"':"")+' style="'+(tab=="d"?"cursor:pointer;":"")+'display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e5e7eb;border-left:5px solid '+col(p)+';border-radius:10px;padding:8px 10px;margin-bottom:7px"><div><b style="font-size:14px;color:#111827">'+v.l+'</b><div style="font-size:12px;color:#6b7280">Income '+inr(inc)+'<br>Cost '+inr(c)+'</div></div><div style="text-align:right;color:'+col(p)+'"><b style="font-size:16px">'+inr(Math.abs(p))+'</b><div style="font-size:12px;font-weight:700">'+(p>0?"Profit":p<0?"Loss":"No P/L")+'</div></div></div>'}).join("");
  box.firstChild.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:16px;color:#1e3a8a">Profit-Loss History</b><button type="button" data-plclose aria-label="Close" style="border:0;background:#f3f4f6;color:#111827;border-radius:50%;width:34px;height:34px;font-size:18px">&#10005;</button></div><div style="display:flex;gap:8px;margin-bottom:10px">'+tabs+'</div>'+body+(r.more?'<button type="button" data-plmore style="width:100%;padding:10px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:800">Show older</button>':"")}
 function close(){if(box){box.remove();box=null}}
-function open(t){close();tab=t;lim={d:30,m:12,y:5};cache={};box=document.createElement("div");box.className="noprint";box.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";box.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:82vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 14px 24px;box-sizing:border-box"></div>';document.body.appendChild(box);draw()}
+function goBack(){sel="";draw();box.firstChild.scrollTop=back}
+function show(k){back=box.firstChild.scrollTop;sel=k;draw();box.firstChild.scrollTop=0}
+function open(t){close();sel="";tab=t;lim={d:30,m:12,y:5};cache={};box=document.createElement("div");box.className="noprint";box.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";box.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:82vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 14px 24px;box-sizing:border-box"></div>';document.body.appendChild(box);draw()}
 document.addEventListener("click",function(e){var q=function(s){return e.target.closest&&e.target.closest(s)},a;
- if(box&&box.contains(e.target)){if(e.target===box||q("[data-plclose]"))close();else if(a=q("[data-plt]")){tab=a.getAttribute("data-plt");draw();box.firstChild.scrollTop=0}else if(q("[data-plmore]")){lim[tab]+={d:30,m:12,y:5}[tab];draw()}return}
+ if(box&&box.contains(e.target)){if(e.target===box||q("[data-plclose]"))close();else if(q("[data-plback]"))goBack();else if(a=q("[data-plday]"))show(a.getAttribute("data-plday"));else if(a=q("[data-plt]")){tab=a.getAttribute("data-plt");draw();box.firstChild.scrollTop=0}else if(q("[data-plmore]")){lim[tab]+={d:30,m:12,y:5}[tab];draw()}return}
  if(a=q("[data-plh]"))open(a.getAttribute("data-plh"))});
-document.addEventListener("keydown",function(e){if(e.key=="Escape")close();else if(e.key=="Enter"&&e.target.getAttribute&&e.target.getAttribute("data-plh"))open(e.target.getAttribute("data-plh"))});
+document.addEventListener("keydown",function(e){if(e.key=="Escape"){if(box&&sel)goBack();else close()}else if(e.key=="Enter"&&box&&e.target.getAttribute&&e.target.getAttribute("data-plday"))show(e.target.getAttribute("data-plday"));else if(e.key=="Enter"&&e.target.getAttribute&&e.target.getAttribute("data-plh"))open(e.target.getAttribute("data-plh"))});
 })();
 </script>
 <style>@media screen{.card>.dd-h{cursor:pointer;display:flex;align-items:center;gap:8px;-webkit-user-select:none;user-select:none}.card>.dd-h::after{content:"\25B2";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;box-sizing:border-box;flex:none;margin-left:7px;border-radius:50%;background:#fff;border:1.5px solid #ea580c;color:#ea580c;font:700 9px/1 sans-serif;letter-spacing:0}.card.dd-closed>.dd-h{margin-bottom:0}.card.dd-closed>.dd-h::after{content:"\25BC"}.card.dd-closed>.dd-h~*{display:none!important}}</style>
