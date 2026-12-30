@@ -1845,7 +1845,7 @@ const key=()=>[tab,tab=="dash"?dsub:"",tab=="dash"&&dsub=="mt"?msub:"",tab=="att
 const snap=()=>({tab,dsub,msub,aEmp});
 const hs=(f,n)=>{try{history[f]({app:1,n:n},"")}catch(e){}};
 const push=()=>{const k=key();if(st[pos]&&st[pos].k===k)return;st=st.slice(0,pos+1);st.push({k,s:snap()});pos=st.length-1;hs("pushState",pos)};
-window.render=function(){const r=R.apply(this,arguments);if(!going)push();return r};
+window.render=function(){const r=R.apply(this,arguments);if(!going&&!window.__noHist)push();return r};
 st.push({k:key(),s:snap()});hs("replaceState",0);
 const apply=s=>{going=true;try{tab=s.tab;dsub=s.dsub;msub=s.msub;aEmp=s.aEmp;aSheet=null;aEdit=false;editId=null;R()}finally{going=false}window.scrollTo(0,0)};
 window.addEventListener("popstate",e=>{const n=e.state&&e.state.n;if(n==null||!st[n])return;pos=n;apply(st[n].s)});
@@ -3016,8 +3016,8 @@ const subs=()=>{const m=new Map();NAV.forEach(n=>document.querySelectorAll("main
 const lines=()=>{const set=new Set();document.querySelectorAll("main *").forEach(el=>{if(/^(SCRIPT|STYLE|svg)$/i.test(el.nodeName)||el.closest("svg,.qgrid"))return;const row=el.matches("tr,.row");if(!row&&![...el.childNodes].some(n=>n.nodeType==3&&n.nodeValue.trim()))return;const t=(row?[...el.children].map(c=>c.textContent.trim()).join(" • "):el.textContent.trim()).replace(/\s+/g," ");if(t&&t.length<300)set.add(t)});return[...set]};
 let tiles=[],pages=[];
 const go=(k,path)=>{const b=tile(k);if(!b)return;b.click();path.forEach(sel=>{const x=$q("main "+sel);if(x)x.click()})};
-const crawl=()=>{pages=[];const t0=Date.now();tiles=[...document.querySelectorAll(".qgrid .qb")].map(b=>{const n=b.querySelector("span");return[b.dataset.q,n.dataset.en||n.textContent]}).filter(x=>x[0]!="settings");
- tiles.forEach(([k,name])=>{const seen=new Set();const visit=(path,names)=>{if(Date.now()-t0>8000)return;try{home();go(k,path)}catch(e){return}const l=lines(),key=l.join("|");if(seen.has(key))return;seen.add(key);pages.push({k,path,title:[name,...names].join(" › "),lines:l});if(path.length<2)[...subs()].slice(0,12).forEach(([sel,label])=>{if(!path.includes(sel))visit([...path,sel],[...names,label])})};visit([],[])});home()};
+let crawled=0;const crawl=()=>{if(pages.length&&Date.now()-crawled<300000)return;crawled=Date.now();window.__noHist=true;try{pages=[];const t0=Date.now();tiles=[...document.querySelectorAll(".qgrid .qb")].map(b=>{const n=b.querySelector("span");return[b.dataset.q,n.dataset.en||n.textContent]}).filter(x=>x[0]!="settings");
+ tiles.forEach(([k,name])=>{const seen=new Set();const visit=(path,names)=>{if(Date.now()-t0>8000)return;try{home();go(k,path)}catch(e){return}const l=lines(),key=l.join("|");if(seen.has(key))return;seen.add(key);pages.push({k,path,title:[name,...names].join(" › "),lines:l});if(path.length<1)[...subs()].slice(0,12).forEach(([sel,label])=>{if(!path.includes(sel))visit([...path,sel],[...names,label])})};visit([],[])});home()}finally{window.__noHist=false}};
 const show=(box,t)=>{box.textContent="";if(t.length<2)return;const W=t.split(/\s+/),hit=x=>{const y=x.toLowerCase();return W.every(w=>y.includes(w))};
  const add=(title,sub,fn)=>{const b=document.createElement("button");b.type="button";const h=document.createElement("b"),p=document.createElement("span");h.textContent=title;p.textContent=sub;b.append(h,p);b.onclick=fn;box.append(b)};
  const open=(k,path)=>ev=>{ev.stopPropagation();$q(".qov").remove();setTimeout(()=>{home();go(k,path);window.scrollTo(0,0)},60)};
@@ -3040,7 +3040,7 @@ document.addEventListener("focusin",e=>{if(!e.target.classList||!e.target.classL
  const o=document.createElement("div");o.className="qov noprint";o.innerHTML='<div class="qtop"><input type="search"><button type="button">✕</button></div><div class="qres"></div>';document.body.append(o);
  const inp=o.querySelector("input"),box=o.querySelector(".qres");inp.placeholder=e.target.placeholder;inp.setAttribute("aria-label",inp.placeholder);o.querySelector("button").onclick=()=>o.remove();inp.focus();
  let ready=false;box.textContent=T("Getting ready...","तैयारी हो रही है...","Taiyari ho rahi hai...");
- inp.oninput=()=>{if(ready)show(box,inp.value.trim().toLowerCase())};
+ let tm;inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(ready)show(box,inp.value.trim().toLowerCase())},300)};
  setTimeout(()=>{crawl();ready=true;show(box,inp.value.trim().toLowerCase())},50)});
 })();
 </script>
@@ -3153,5 +3153,68 @@ d.classList.add("on")}else if(e.target===d)d.classList.remove("on")})})();
 <script>(function(){var h=document.getElementById("hbar"),c=document.getElementById("chd");if(!h||!c||!window.PALS)return;var t=document.createElement("div");t.id="hbtrack";t.setAttribute("aria-hidden","true");var w=document.createElement("span");w.className="palpv";t.appendChild(w);h.appendChild(t);
 function sync(){var b=document.getElementById("hbt"),k=c.dataset.pal;if(w.dataset.pal!==k){w.dataset.pal=k;w.innerHTML=window.PALS[k][1]}t.style.left=b.offsetLeft+"px";t.style.width=b.offsetWidth+"px";t.style.top=(b.offsetTop-10)+"px"}
 setInterval(sync,300);sync()})();</script>
+<style>#chd,#hbtrack{display:none!important}</style>
+<script>/* Mobile back button: pehle khuli popup band ho */
+(function(){var guard=false,skip=false;
+function tops(){return [].filter.call(document.querySelectorAll('body>div,body>dialog,[data-a="close"],.qov,.ovx'),function(e){var s=getComputedStyle(e);return s.position==="fixed"&&s.display!=="none"&&s.visibility!=="hidden"&&s.pointerEvents!=="none"&&+s.zIndex>=10&&e.offsetWidth>=innerWidth*.9&&e.offsetHeight>=innerHeight*.9&&!e.querySelector('input[type=password]')}).sort(function(a,b){return getComputedStyle(a).zIndex-getComputedStyle(b).zIndex})}
+function arm(){if(!guard&&tops().length){history.pushState(Object.assign({},history.state,{g:1}),"");guard=true}}
+function shut(o){var b=o.querySelector("[data-plback]")||o.querySelector('[data-plclose],[data-ov^="x|"],[data-a="close"],[data-a="sclose"]')||[].find.call(o.querySelectorAll("button"),function(x){return /^(←\s*)?(back|close|cancel|no)$|^[✕✖×]$/i.test(x.textContent.trim())});
+ if(b){b.click();return}o.click();if(o.isConnected&&tops().indexOf(o)>-1){if(o.id==="drw")o.classList.remove("on");else o.style.display="none"}}
+addEventListener("popstate",function(e){
+ if(skip){skip=false;e.stopImmediatePropagation();return}
+ var t=tops();
+ if(t.length){e.stopImmediatePropagation();guard=false;shut(t[t.length-1]);setTimeout(arm,60);return}
+ guard=false},true);
+/* popup khulte/band hote hi history entry sambhalo */
+document.addEventListener("click",function(e){if(e.isTrusted)setTimeout(function(){
+ if(tops().length)arm();else if(guard){guard=false;if(history.state&&history.state.g){skip=true;history.back()}}},80)},true);
+})();</script>
+<script>/* Labour Card: har employee ka month / week wise hisab */
+(function(){var box,who="",mode="m";
+var H=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";"})};
+var iso=function(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+var nice=function(d,o){return new Date(d+"T00:00").toLocaleDateString("en-GB",o||{day:"2-digit",month:"short"})};
+function pkey(d){if(mode=="m")return d.slice(0,7);var x=new Date(d+"T00:00");x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)}
+function plabel(k){if(mode=="m")return nice(k+"-01",{month:"long",year:"numeric"});var e=new Date(k+"T00:00");e.setDate(e.getDate()+6);return nice(k)+" – "+nice(iso(e),{day:"2-digit",month:"short",year:"numeric"})}
+function calc(rows){var o={days:0,earn:0,adv:0,paid:0,dues:0};rows.forEach(function(r){o.days+=dv(r);o.earn+=wage(r)-(+r.other||0);o.adv+=+r.adv||0;o.paid+=(+r.paid||0)+(+r.dpay||0)+(+r.other||0);o.dues+=+r.dues||0});o.bal=o.earn-o.adv-o.paid+o.dues;return o}
+var mine=function(n){return db.att.filter(function(r){return K(r.name)==K(n)&&r.date}).sort(function(a,b){return a.date<b.date?-1:1})};
+var cell=function(t,v){return'<div style="flex:1;min-width:30%"><small style="color:#6b7280">'+t+'</small><br><b>'+v+'</b></div>'};
+var sum=function(o){return'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+cell("Days",o.days)+cell("Earned",inr(o.earn))+cell("Advance",inr(o.adv))+cell("Paid",inr(o.paid))+(o.dues?cell("Dues added",inr(o.dues)):"")+cell("Balance",'<span style="color:'+(o.bal>0?"#c62828":"#15803d")+'">'+inr(o.bal)+'</span>')+'</div>'};
+var card='border:1px solid #e5e7eb;border-radius:12px;padding:10px;margin-bottom:8px;';
+var btn='border:1px solid #0f766e;border-radius:10px;padding:8px 14px;font-weight:800;';
+function rates(rows){var g=[],l;rows.forEach(function(r){var d=dvw(r);if(!(d>0))return;var v=Math.round(rate(r)*100)/100;if(!l||l.v!==v){l={v:v,a:r.date,b:r.date,d:0};g.push(l)}l.b=r.date;l.d+=d});
+ return g.length?'<div style="margin-top:8px;background:#f8fafc;border-radius:8px;padding:6px 8px;font-size:13px"><b>Rate-wise</b>'+g.map(function(x){return'<div>'+nice(x.a)+(x.b!=x.a?" – "+nice(x.b):"")+": "+inr(x.v)+" × "+x.d+" days = <b>"+inr(x.v*x.d)+"</b></div>"}).join("")+'</div>':""}
+function site(r){var p=db.projects.find(function(x){return x.id==r.project}),e=emp_(r.name),k=p?siteKey(p):(r.wk||(e&&e.esite?siteKey({site:e.esite}):""));return(k||"Site not set")+(r.work?" ("+r.work+")":"")}
+function sites(rows){var g={};rows.forEach(function(r){var d=dvw(r);if(!(d>0))return;var k=site(r),o=g[k]||(g[k]={d:0,a:0});o.d+=d;o.a+=d*rate(r)});var K_=Object.keys(g);
+ return K_.length?'<div style="margin-top:8px;background:#f0fdf4;border-radius:8px;padding:6px 8px;font-size:13px"><b>Site-wise</b>'+K_.map(function(k){return"<div>"+H(k)+": "+g[k].d+" days = <b>"+inr(g[k].a)+"</b></div>"}).join("")+"</div>":""}
+function draw(){var h;
+ if(!who){h=db.emp.slice().sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(e){var o=calc(mine(e.name));return'<button type="button" data-lcn="'+H(e.name)+'" style="'+card+'display:flex;justify-content:space-between;width:100%;background:#fff;color:#111827;text-align:left;font-size:14px"><span><b>'+H(e.name)+'</b><br><small>'+H(e.role)+'</small></span><b>'+inr(o.bal)+'</b></button>'}).join("")||"No employees"}
+ else{var all=mine(who),g={},run=0;all.forEach(function(r){var k=pkey(r.date);(g[k]=g[k]||[]).push(r)});
+  h='<div style="display:flex;gap:8px;margin-bottom:10px">'+[["m","Month"],["w","Week"]].map(function(a){return'<button type="button" data-lcm="'+a[0]+'" style="'+btn+'flex:1;background:'+(mode==a[0]?"#0f766e;color:#fff":"#fff;color:#0f766e")+'">'+a[1]+'</button>'}).join("")+'</div><div style="'+card+'background:#f0fdfa"><b>Total account</b>'+sum(calc(all))+'</div>';
+  h+=Object.keys(g).sort().map(function(k){var o=calc(g[k]),prev=run;run+=o.bal;return'<div style="'+card+'"><b>'+plabel(k)+'</b>'+sites(g[k])+rates(g[k])+sum(o)+'<div style="margin-top:6px;font-size:13px">Previous balance '+inr(prev)+' • <b>Total due '+inr(run)+'</b></div><details style="margin-top:6px"><summary>Date-wise details</summary>'+g[k].map(function(r){var x=calc([r]);return'<div style="border-top:1px solid #eee;padding:5px 0;font-size:13px"><b>'+nice(r.date)+'</b> '+H(r.status||"-")+(dvw(r)>0?' • '+H(site(r)):'')+(dvw(r)>0?' • Rate '+inr(rate(r)):'')+' • Earned '+inr(x.earn)+(x.adv?' • Advance '+inr(x.adv):"")+(x.paid?' • Paid '+inr(x.paid):"")+(x.dues?' • Dues '+inr(x.dues):"")+'</div>'}).join("")+'</details></div>'}).reverse().join("")||h}
+ box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">'+(who?'<button type="button" data-plback style="'+btn+'background:#fff;color:#0f766e">Back</button>':"")+'<b style="flex:1;font-size:18px">'+(who?H(who):"Labour Card")+'</b><button type="button" data-plclose style="'+btn+'background:#fff;color:#111827">✕</button></div>'+h;box.scrollTop=0}
+function open(){who="";box=document.createElement("div");box.className="noprint";box.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff;color:#111827;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(30px + env(safe-area-inset-bottom,0px));box-sizing:border-box";
+ box.onclick=function(e){var t=e.target.closest("button");if(!t)return;if(t.hasAttribute("data-plclose"))return box.remove();if(t.hasAttribute("data-plback"))who="";else if(t.dataset.lcn)who=t.dataset.lcn;else if(t.dataset.lcm)mode=t.dataset.lcm;draw()};document.body.appendChild(box);draw()}
+document.addEventListener("click",function(e){if(!e.target.closest(".mbtn"))return;var d=document.getElementById("drw"),n=d.firstChild,b=document.createElement("button");b.type="button";b.textContent="🪪 Labour Card";b.onclick=function(){d.classList.remove("on");open()};n.insertBefore(b,n.children[1]||null)});
+})();</script>
+<script>/* Local Labour ki alag attendance */
+(function(){var box,date;
+var H=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return"&#"+c.charCodeAt(0)+";"})};
+var list=function(){return db.emp.filter(function(e){return/^local labour$/i.test(String(e.stype).trim())&&e.status!="Band"}).sort(function(a,b){return a.name.localeCompare(b.name)})};
+var B=[["P","P","#15803d"],["½","½","#b45309"],["A","A","#c62828"]];
+function draw(){var y=box.scrollTop,L=list(),n={P:0,"½":0,A:0};
+ var rows=L.map(function(e,i){var r=getA(e.name,date),st=r?r.status:"",st2=st=="Present"?"P":st=="Half Day"?"½":st=="Absent"?"A":st;if(st2 in n)n[st2]++;var pid=r&&r.project||defProj(e.name,date);
+  return'<div style="border-bottom:1px solid #e5e7eb;padding:9px 0"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;min-width:0"><b>'+H(e.name)+'</b><br><small style="color:#6b7280">'+H(e.role)+'</small></div>'+B.map(function(b){var on=st2==b[0];return'<button type="button" data-i="'+i+'" data-s="'+b[0]+'" style="width:46px;height:42px;border-radius:12px;font-weight:800;border:2px solid '+b[2]+';background:'+(on?b[2]:"#fff")+';color:'+(on?"#fff":b[2])+'">'+b[1]+'</button>'}).join("")+'</div><select data-p="'+i+'" style="width:100%;margin-top:6px;padding:7px;font-size:13px"><option value="">Select project / site</option>'+db.projects.map(function(p){return'<option value="'+H(p.id)+'"'+(p.id==pid?" selected":"")+'>'+H(p.name)+'</option>'}).join("")+'</select></div>'}).join("");
+ box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><b style="font-size:18px">Labour Attendance</b><button type="button" data-plclose style="border:1px solid #0f766e;border-radius:10px;padding:8px 14px;background:#fff;color:#111827">✕</button></div><input type="date" value="'+date+'" style="width:100%;padding:9px;font-size:15px"><div style="margin:10px 0;font-weight:800">Local Labour '+L.length+' • Present '+n.P+' • Half '+n["½"]+' • Absent '+n.A+'</div>'+(rows||"No Local Labour found");box.scrollTop=y}
+function mark(e,s,pid){var r=getA(e.name,date);
+ if(!r){r={id:Date.now()+"l"+Math.random().toString(36).slice(2,5),date:date,name:e.name,role:e.role,project:pid,status:"",work:e.ework||""};db.att.push(r)}
+ r.project=pid;r.status=s;if(s)frz(r);else if(!ADD.some(function(x){return r[x[0]]}))db.att.splice(db.att.indexOf(r),1);save()}
+function open(){date=today();box=document.createElement("div");box.className="noprint";box.style.cssText="position:fixed;inset:0;z-index:99999;background:#fff;color:#111827;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(30px + env(safe-area-inset-bottom,0px));box-sizing:border-box";
+ box.onclick=function(ev){var t=ev.target.closest("button");if(!t)return;if(t.hasAttribute("data-plclose")){box.remove();render();return}var e=list()[t.dataset.i],r=getA(e.name,date),sel=box.querySelector('[data-p="'+t.dataset.i+'"]');
+  if(!sel.value){alert("Select project / site first");return}var old=r?({Present:"P","Half Day":"½",Absent:"A"}[r.status]||r.status):"";mark(e,old==t.dataset.s?"":t.dataset.s,sel.value);draw()};
+ box.onchange=function(ev){var t=ev.target;if(t.type=="date"){date=t.value||date;draw();return}var e=list()[t.dataset.p],r=getA(e.name,date);if(r&&t.value){mark(e,r.status,t.value);draw()}};
+ document.body.appendChild(box);draw()}
+document.addEventListener("click",function(e){if(!e.target.closest(".mbtn"))return;var d=document.getElementById("drw"),n=d.firstChild,b=document.createElement("button");b.type="button";b.textContent="👷 Labour Attendance";b.onclick=function(){d.classList.remove("on");open()};n.insertBefore(b,n.children[1]||null)});
+})();</script>
 </body>
 </html>
